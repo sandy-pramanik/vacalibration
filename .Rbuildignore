@@ -1,2 +1,7 @@
 ^vacalibration\.Rproj$
 ^\.Rproj\.user$
+^data-raw$
+^doc$
+^Meta$
+^README\.Rmd$
+^LICENSE\.md$
