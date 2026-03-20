@@ -1,0 +1,9 @@
+---
+output: github_document
+---
+
+# Updates
+
+* separate plot_vacalib() function for plotting
+* clean and informative progress outputs
+* .R documentation

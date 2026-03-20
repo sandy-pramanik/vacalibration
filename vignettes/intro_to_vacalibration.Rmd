@@ -1,5 +1,5 @@
 ---
-title: "VA-calibration"
+title: "VA-Calibration"
 author: "Sandipan Pramanik, Emily Wilson, Jacob Fiksel, Brian Gilbert, Abhirup Datta"
 date: "`r format(Sys.Date())`"
 output:
@@ -75,18 +75,28 @@ knitr::opts_chunk$set(
 
 # Key Components of the Package
 
--   <strong><u>CCVA Misclassification Matrices</u></strong>: Stored as `CCVA_missmat`, this is the inventory of uncertainty-quantified misclassification matrices for three computer-coded verbal autopsy (CCVA) algorithms: expert algorithm or [EAVA](https://pubmed.ncbi.nlm.nih.gov/25969734/), [InSilicoVA](https://doi.org/10.1080/01621459.2016.1152191), and [InterVA](https://doi.org/10.3402/gha.v5i0.19281). The matrices are derived using the modeling framework of [Pramanik et al. (2025)](https://doi.org/10.1214/24-AOAS2006) applied to the data collected in the Child Health and Mortality Prevention Surveillance ([CHAMPS](https://champshealth.org/)) project (see [Pramanik et al. (2025+)](https://doi.org/10.1101/2025.07.02.25329250) for details). Due to file size limits, the posterior samples are hosted on the [GitHub repository](https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices), with the .rda file available under the [release](https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices/releases/tag/20241004). Please refer to this package and the GitHub repository for future updates.
+-   <strong><u>CCVA Misclassification Matrices</u></strong>: Stored as `CCVA_missmat`, this is the inventory of uncertainty-quantified misclassification matrices for three computer-coded verbal autopsy (CCVA) algorithms: expert algorithm or [EAVA](https://pubmed.ncbi.nlm.nih.gov/25969734/), [InSilicoVA](https://doi.org/10.1080/01621459.2016.1152191), and [InterVA](https://doi.org/10.3402/gha.v5i0.19281). The matrices are derived using the modeling framework of [Pramanik et al. (2025)](https://doi.org/10.1214/24-AOAS2006) applied to the data collected in the Child Health and Mortality Prevention Surveillance ([CHAMPS](https://champshealth.org/)) project (see [Pramanik et al. (2026)](https://doi.org/10.1136/bmjgh-2025-021747) for details). Due to file size limits, the posterior samples are hosted on the [GitHub repository](https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices), with the .rda file available under the [release](https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices/releases/tag/20241004). Please refer to this package and the GitHub repository for future updates.
 
--   <strong><u>Example VA-only Data from COMSA-Mozambique</u></strong>: Stored as `comsamoz_CCVAoutput`, this object contains CCVA analyses outputs of [publicly available](https://comsamozambique.org/data-access) verbal autopsy (VA) survey data in [COMSA-Mozambique](https://comsamozambique.org/) for children under age five. It includes outputs from EAVA (using the [EAVA](https://cran.r-project.org/web/packages/EAVA/index.html) package), and InSilicoVA and InterVA (using the [openVA](https://cran.r-project.org/web/packages/openVA/) package). The analyses cover two age groups: neonates (0-27 days) and children (1-59 months).
+-   <strong><u>Example VA-only Data from COMSA-Mozambique</u></strong>: Stored as `comsamoz_CCVAoutput`, this object contains CCVA analyses outputs of [publicly available](https://comsamozambique.org/data-access) verbal autopsy (VA) survey data in [COMSA-Mozambique](https://comsamozambique.org/) for children under age five. It includes outputs from EAVA (using the [EAVA](https://CRAN.R-project.org/package=EAVA) package), and InSilicoVA and InterVA (using the [openVA](https://CRAN.R-project.org/package=openVA) package). The analyses cover two age groups: neonates (0-27 days) and children (1-59 months).
 
--   <strong>`vacalibration()`</strong>: This is the main function for performing calibration. For EAVA, InSilicoVA, and InterVA, it directly takes outputs from [EAVA](https://cran.r-project.org/web/packages/EAVA/index.html) and [openVA](https://cran.r-project.org/web/packages/openVA/), and produces calibrated estimates of cause-specific mortality fractions (CSMFs). More generally, this calibrates population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
+-   <strong>`vacalibration()`</strong>: This is the main function for performing calibration. For EAVA, InSilicoVA, and InterVA, it directly takes outputs from [EAVA](https://CRAN.R-project.org/package=EAVA) and [openVA](https://CRAN.R-project.org/package=openVA), and produces calibrated estimates of cause-specific mortality fractions (CSMFs). More generally, this calibrates population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
+
+-   <strong>`plot_vacalib()`</strong>: It presents a figure including the misclassification matrix used for calibration, and comparing uncalibrated and calibrated estimates of CSMFs.
 
 # Getting Started
 
-We start by installing and loading the `vacalibration` package in `R`:
+We start by installing and loading the `vacalibration` package in `R`. 
 
+Install from CRAN:
 ```{r, eval=F}
-install.packages("vacalibration") # install
+install.packages("vacalibration")
+library(vacalibration) # load
+```
+
+Install from GitHub:
+```{r, eval=F}
+# install "devtools" R package
+devtools::install_github("sandy-pramanik/vacalibration")
 library(vacalibration) # load
 ```
 
@@ -110,7 +120,7 @@ Outputs for children can be similarly accessed as `comsamoz_CCVAoutput$child`.
 
 # CCVA Misclassification Matrices {#sec-CCVA_missmat}
 
-This is the inventory of uncertainty-quantified misclassification matrices for the CCVA algorithms EAVA, InSilicoVA, and InterVA. When applying these algorithms, the matrices enable VA-calibration to obtain calibrated CSMF estimates. The matrices are estimated using the misclassification-matrix modeling framework of [Pramanik et al. (2025)](https://doi.org/10.1214/24-AOAS2006) and paired CHAMPS–VA cause-of-death data from the Child Health and Mortality Prevention Surveillance ([CHAMPS](https://champshealth.org/)) project (see [Pramanik et al. (2025+)](https://doi.org/10.1101/2025.07.02.25329250) for details). It can be loaded with:
+This is the inventory of uncertainty-quantified misclassification matrices for the CCVA algorithms EAVA, InSilicoVA, and InterVA. When applying these algorithms, the matrices enable VA-Calibration to obtain calibrated CSMF estimates. The matrices are estimated using the misclassification-matrix modeling framework of [Pramanik et al. (2025)](https://doi.org/10.1214/24-AOAS2006) and paired CHAMPS–VA cause-of-death data from the Child Health and Mortality Prevention Surveillance ([CHAMPS](https://champshealth.org/)) project (see [Pramanik et al. (2026)](https://doi.org/10.1136/bmjgh-2025-021747) for details). It can be loaded with:
 
 ```{r, eval=F}
 data("CCVA_missmat")
@@ -124,7 +134,7 @@ CCVA_missmat$neonate$eava$asDirich$Mozambique  # Dirichlet approximation
 CCVA_missmat$neonate$eava$postsumm$Mozambique  # summary of distribution
 ```
 
-Matrices for other algorithms, countries, and child age groups can be accessed in the same way. Currently, `CCVA_missmat` provides misclassification matrices for two age groups (`neonate`, `child`), three algorithms (`EAVA`, `InSilicoVA`, `InterVA`), and eight countries (`Bangladesh`, `Ethiopia`, `Kenya`, `Mali`, `Mozambique`, `Sierra Leone`, `South Africa`, and `other`).
+Matrices for other algorithms, countries, and child age groups can be accessed in the same way. Currently, `CCVA_missmat` provides misclassification matrices for three CCVA algorithms (`EAVA`, `InSilicoVA`, and `InterVA`) and two age groups (`neonates` aged 0-27 days, and `child` aged 1-59 months) across countries (specific estimates for `Bangladesh`, `Ethiopia`, `Kenya`, `Mali`, `Mozambique`, `Sierra Leone`, and `South Africa`, and a combined estimate for all other countries as `other`), enabling global calibration.
 
 For each age group, misclassification matrices are provided for the following broad causes:
 
@@ -137,7 +147,7 @@ This function also supports posterior samples of misclassification matrices, suc
 
 [Back to top](#top)
 
-# Implementing VA-calibration
+# Implementing VA-Calibration
 
 In the following example, we demonstrate how `vacalibration()` can be used to perform algorithm-specific and ensemble calibrations, and generate calibrated CSMF estimates. For brevity, we exclude the diagnostic and summary plots as well as the detailed output of the posterior sampling.
 
@@ -147,7 +157,7 @@ In the following example, we demonstrate how `vacalibration()` can be used to pe
 
 ### Algorithm-Specific
 
-Below is an example of EAVA-specific VA-calibration for neonates in Mozambique:
+Below is an example of EAVA-specific VA-Calibration for neonates in Mozambique:
 
 ```{r, eval=F, results = 'hide', message = FALSE, warning = FALSE, fig.show = "hide"}
 vacalib_eava = vacalibration(va_data = list("eava" = comsamoz_CCVAoutput$neonate$eava), 
@@ -163,7 +173,7 @@ vacalib_eava$va_deaths_uncalib[1,]  # uncalibrated
 vacalib_eava$va_deaths_calib_algo[1,]  # calibrated
 ```
 
-InSilicoVA and InterVA-specific VA-calibration can be similarly performed by replacing `va_data = list("insilicova" = comsamoz_CCVAoutput$neonate$insilicova)` and `va_data = list("interva" = comsamoz_CCVAoutput$neonate$interva)`.
+InSilicoVA and InterVA-specific VA-Calibration can be similarly performed by replacing `va_data = list("insilicova" = comsamoz_CCVAoutput$neonate$insilicova)` and `va_data = list("interva" = comsamoz_CCVAoutput$neonate$interva)`.
 
 Use `missmat_type` to control uncertainty propagation. `missmat_type = "fixed"` calibrates using a fixed misclassification matrix (by default, the average matrix in `CCVA_missmat`) and does not propagate uncertainty. `missmat_type = "prior"` (package default) or `missmat_type = "samples"` propagates uncertainty and is recommended.
 
@@ -199,13 +209,27 @@ vacalib_ensemble$pcalib_postsumm["ensemble",,]  # ensemble
 
 # death counts
 vacalib_ensemble$va_deaths_uncalib  # uncalibrated
-vacalib_ensemble$va_deaths_calib_algo  # calibrated counts based on algorithm-specific calibration
-vacalib_ensemble$va_deaths_calib_ensemble  # calibrated counts based on ensemble calibration
+vacalib_ensemble$va_deaths_calib_algo  # calibrated counts from algorithm-specific calibration
+vacalib_ensemble$va_deaths_calib_ensemble  # calibrated counts from ensemble calibration
 ```
 
 If `missmat` includes user-specified matrices, then `age_group` and `country` are not required.
 
 Calibration for children can be performed similarly.
+
+[Back to top](#top)
+
+### Visualization
+
+The output of the `vacalibration()` function can be directly passed to `plot_vacalib()` to generate a plot that summarizes the main components of VA-Calibration. By default, it displays the misclassification matrix used for calibration and shows both the uncalibrated and calibrated CSMF estimates. For instance, when calibrating for EAVA as demonstrated above, the summary plot can be obtained as:
+
+```{r, eval=F, results = 'hide', message = FALSE, warning = FALSE, fig.show = "hide"}
+plot_vacalib(vacalib_fit = vacalib_eava)
+```
+```{r, echo=FALSE, out.width="100%"}
+knitr::include_graphics("figures/vacalib_eava_plot.png")
+```
+Grey rows and columns in the misclassification matrix indicate causes that are not calibrated. Set `toplot="missmat"` or `csmf` in `plot_vacalib()` to only plot the misclassification matrix or the comparison of CSMF estimates. This similarly applies to InSilicoVA, InterVA, and ensemble VA-Calibration. The plotted misclassification matrix depends on the `missmat_type` specified in `vacalibration()`. If `missmat_type="fixed"`, the fixed misclassification matrix used in calibration is plotted. If `missmat_type` equals `"prior"` or `"samples"`, the average misclassification matrix is displayed.
 
 [Back to top](#top)
 
@@ -222,7 +246,7 @@ set_studycause_map = c("Intrapartum" = "ipre", "Congenital" = "congenital_malfor
                        "Tetanus" = "sepsis_meningitis_inf", "Other" = "other")
 ```
 
-This mapping converts the misclassification matrices in `CCVA_missmat` to align with the study causes, enabling VA-calibration. This can then be implemented as:
+This mapping converts the misclassification matrices in `CCVA_missmat` to align with the study causes, enabling VA-Calibration. This can then be implemented as:
 
 ```{r, eval=F, results = 'hide', message = FALSE, warning = FALSE, fig.show = "hide"}
 
@@ -244,6 +268,6 @@ vacalib_cacode$va_deaths_uncalib[1,]  # uncalibrated
 vacalib_cacode$va_deaths_calib_algo[1,]  # calibrated
 ```
 
-This is required only when using the misclassification matrices from `CCVA_missmat`. If `missmat` includes user-specified matrices, then `age_group`, `country`, and `studycause_map` are not required.
+This is required only when using the misclassification matrices from `CCVA_missmat`. If `missmat` includes user-specified matrices, then `age_group`, `country`, and `studycause_map` are not required. Like in algorithm-specific calibration described above, `vacalib_cacode` can be similarly input into `plot_vacalib()` to generate the summary plot of the misclassification matrix and CSMF estimates.
 
 [Back to top](#top)

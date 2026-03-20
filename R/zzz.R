@@ -19,7 +19,12 @@ if (getRversion() >= "2.15.1") {
     "calibrated_ens",
     "title_Mmat_tomodel",
     "subtitle_Mmat_tomodel",
-    "age_group"
+    "age_group",
+    "causes",
+    "K",
+    "studycause_map",
+    "path_correction",
+    "ensemble"
   ))
 }
 

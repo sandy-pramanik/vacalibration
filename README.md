@@ -18,10 +18,11 @@ misclassification matrices that are obtained using the framework of
 [Pramanik et al. (2025)](https://doi.org/10.1214/24-AOAS2006) based on
 data collected in the [CHAMPS project](https://champshealth.org/). The
 inventory of 48 matrices covers three CCVA algorithms (EAVA, InSilicoVA,
-InterVA), two age groups (neonates 0-27 days; children 1-59 months), and
-eight countries (Bangladesh, Ethiopia, Kenya, Mali, Mozambique, Sierra
-Leone, South Africa, plus an “other” for all other countries). See
-[Pramanik et al. (2025+)](https://doi.org/10.1101/2025.07.02.25329250)
+and InterVA) and two age groups (neonates aged 0-27 days, and children
+aged 1-59 months) across countries (specific estimates for Bangladesh,
+Ethiopia, Kenya, Mali, Mozambique, Sierra Leone, and South Africa, and a
+combined estimate for all other countries), enabling global calibration.
+See [Pramanik et al. (2026)](https://gh.bmj.com/content/11/3/e021747)
 for analysis details.
 
 More generally, this calibrates population-level prevalence derived from
@@ -37,16 +38,24 @@ Gilbert](https://scholar.google.com/citations?user=qu4Q1IEAAAAJ&hl=en),
 
 ## Funding Acknowledgement
 
-Bill and Melinda Gates Foundation Grant (INV-034842); Johns Hopkins Data
-Science and AI Institute; Eunice Kennedy Shriver National Institute of
-Child Health K99 NIH Pathway to Independence Award (1K99HD114884-01A1).
+This work is supported by the Eunice Kennedy Shriver National Institute
+of Child Health K99 NIH Pathway to Independence Award
+(1K99HD114884-01A1), the Bill and Melinda Gates Foundation (INV-034842),
+and the Johns Hopkins Data Science and AI Institute.
 
 ## Installation
 
-You can install the development version of `vacalibration` like so:
+Install from CRAN:
 
 ``` r
-install.packages("vacalibration") # install
+install.packages("vacalibration")
+library(vacalibration) # load
+```
+
+Install from GitHub:
+
+``` r
+devtools::install_github("sandy-pramanik/vacalibration")  # make sure "devtools" is installed
 library(vacalibration) # load
 ```
 
@@ -60,7 +69,7 @@ posterior sampling.
 
 ### Algorithm-Specific Calibration
 
-Below is an example of EAVA-specific VA-calibration for neonates in
+Below is an example of EAVA-specific VA-Calibration for neonates in
 Mozambique:
 
 ``` r
@@ -77,7 +86,7 @@ vacalib_eava$va_deaths_uncalib[1,]  # uncalibrated
 vacalib_eava$va_deaths_calib_algo[1,]  # calibrated
 ```
 
-InSilicoVA and InterVA-specific VA-calibration can be similarly
+InSilicoVA and InterVA-specific VA-Calibration can be similarly
 performed by replacing
 `va_data = list("insilicova" = comsamoz_CCVAoutput$neonate$insilicova)`
 and `va_data = list("interva" = comsamoz_CCVAoutput$neonate$interva)`.
@@ -140,7 +149,30 @@ Calibration for children can be performed similarly.
 
 [Back to top](#top)
 
-## Calibration for Causes Outside CHAMPS Broad Causes
+### Visualization
+
+The fitted object from `vacalibration()` can be directly input into
+`plot_vacalib()` to create a plot that encapsulates the key aspects of
+VA-Calibration. It presents the misclassification matrix utilized for
+the calibration, along with both the uncalibrated and calibrated
+estimates of CSMFs. For example, when calibrating for EAVA as above,
+this is achieved as:
+
+``` r
+plot_vacalib(vacalib_fit = vacalib_eava, toplot = "missmat")  # only misclassification matrix
+plot_vacalib(vacalib_fit = vacalib_eava, toplot = "csmf")  # only CSMF estimates
+plot_vacalib(vacalib_fit = vacalib_eava, toplot = "both")  # both (default)
+```
+
+This can be similarly used for InSilicoVA, InterVA, and ensemble
+VA-Calibration. When `missmat_type="fixed"`, it plots the fixed
+misclassification matrix used in calibration, whereas when
+`missmat_type` equals `"prior"` or `"samples"`, it the average
+misclassification matrix is plotted.
+
+[Back to top](#top)
+
+## VA-Calibration for Causes Outside CHAMPS Broad Causes
 
 As discussed in [CCVA Misclassification Matrices](#sec-CCVA_missmat),
 the matrices in `CCVA_missmat` are available for CHAMPS broad causes. In
@@ -165,7 +197,7 @@ set_studycause_map = c("Intrapartum" = "ipre", "Congenital" = "congenital_malfor
 ```
 
 This mapping converts the misclassification matrices in `CCVA_missmat`
-to align with the study causes, enabling VA-calibration. This can then
+to align with the study causes, enabling VA-Calibration. This can then
 be implemented as:
 
 ``` r

@@ -5,25 +5,25 @@
 \title{Modular VA-Calibration using Fixed Misclassification Matrix}
 \usage{
 modular_vacalib_fixed(
-  va_unlabeled = NULL,
-  Mmat_calib = NULL,
-  studycause_map = NULL,
-  donotcalib = NULL,
-  donotcalib_type = c("learn", "fixed")[1],
-  nocalib.threshold = 0.1,
-  path_correction = TRUE,
-  ensemble = NULL,
-  pshrink_strength = NULL,
-  nMCMC = 5000,
-  nBurn = 5000,
-  nThin = 1,
-  nChain = 1,
-  nCore = 1,
-  adapt_delta_stan = 0.9,
-  refresh.stan = NULL,
-  seed = 1,
-  verbose = TRUE,
-  plot_it = TRUE
+  va_unlabeled,
+  Mmat_calib,
+  studycause_map,
+  donotcalib,
+  donotcalib_type,
+  nocalib.threshold,
+  path_correction,
+  ensemble,
+  pshrink_strength,
+  nMCMC,
+  nBurn,
+  nThin,
+  nChain,
+  nCore,
+  adapt_delta_stan,
+  refresh_stan,
+  seed,
+  verbose,
+  input_vacalib
 )
 }
 \arguments{
@@ -53,13 +53,13 @@ modular_vacalib_fixed(
 
 \item{adapt_delta_stan}{Same as \code{adapt_delta_stan} in \code{vacalibration()}}
 
-\item{refresh.stan}{Same as \code{refresh.stan} in \code{vacalibration()}}
+\item{refresh_stan}{Same as \code{refresh_stan} in \code{vacalibration()}}
 
 \item{seed}{Same as \code{seed} in \code{vacalibration()}}
 
 \item{verbose}{Same as \code{verbose} in \code{vacalibration()}}
 
-\item{plot_it}{Same as \code{plot_it} in \code{vacalibration()}}
+\item{input_vacalib}{List of inputs in \code{vacalibration()}}
 }
 \value{
 Similar to the list returned in \code{vacalibration()}

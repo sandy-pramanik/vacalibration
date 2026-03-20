@@ -18,7 +18,7 @@ Matrix. Rows are individuals. Columns are broad causes.
 This is a binary matrix (entries 0 or 1) with 1 indicating the broad cause of death for the individual.
 }
 \description{
-Takes individual-level cause of death (CCVA output) as input and maps them to broad causes.
+Takes individual-level cause of deaths (output from CCVA algorithms) as input, and maps them to pre-defined broad causes.
 }
 \examples{
 

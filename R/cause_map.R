@@ -1,6 +1,6 @@
 #' Deriving Broad Cause of Death from CCVA Outputs
 #'
-#' Takes individual-level cause of death (CCVA output) as input and maps them to broad causes.
+#' Takes individual-level cause of deaths (output from CCVA algorithms) as input, and maps them to pre-defined broad causes.
 #'
 #'
 #' @param df Outputs from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA

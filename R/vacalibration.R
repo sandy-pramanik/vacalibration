@@ -1,124 +1,110 @@
-#' VA-calibration
+#' VA-Calibration
 #'
-#' This is the main function in the package. It calibrates population-level cause-specific mortality fractions (CSMFs) produced by computer-coded verbal autopsy (CCVA) algorithms on WHO-standardized verbal autopsy (VA) surveys. For VA-calibration, the function utilizes the misclassification matrix inventory \link{CCVA_missmat}.
+#' This is the main function in the package. It calibrates population-level cause-specific mortality fractions (CSMFs) that are derived using computer-coded verbal autopsy (CCVA) algorithms. For VA-Calibration, the function utilizes the inventory of misclassification matrix estimates \link{CCVA_missmat}.
+#' The outputs from \href{https://CRAN.R-project.org/package=EAVA}{EAVA} and \href{https://CRAN.R-project.org/package=openVA}{openVA} for InSilicoVA and InterVA can be input directly (see below). This seamlessly supports VA-Calibration for \href{https://www.jogh.org/documents/issue201601/jogh-06-010601.pdf}{EAVA}, \href{https://www.tandfonline.com/doi/abs/10.1080/01621459.2016.1152191}{InSilicoVA}, and InterVA (\doi{10.3402/gha.v5i0.19281}).
+#' For other CCVA algorithms, the input expects either an individual by cause matrix, or cause-specific death count vector (see below).
+#' When broad-cause-specific death counts are input and they do not match the broad causes in the stored misclassification estimates, then either \code{studycause_map} or the misclassification matrices (fixed or as row-specific Dirichlet priors) need to be provided.
+#' More generally, this allows us to calibrate population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
 #'
-#' The package seamlessly supports VA-calibration for \href{https://pubmed.ncbi.nlm.nih.gov/25969734/}{EAVA}, \href{https://doi.org/10.1080/01621459.2016.1152191}{InSilicoVA}, and \href{https://doi.org/10.3402/gha.v5i0.19281}{InterVA}, as in their CCVA outputs from \href{https://cran.r-project.org/web/packages/openVA/index.html}{openVA} can be directly provided as input. Only the algorithm name(s), age group, and country name needs to be provided.
+#' @param va_data Named list. Algorithm-specific unlabeled VA data.
 #'
-#' For other CCVA algorithms, the input expects either an individual by cause matrix, or cause-specific death count vector.
+#' It expects a named list, such as \code{list("algo1" = algo1_output, "algo2" = algo2_output, ...)}.
 #'
-#' When causes in the input do not match the broad causes in the stored CCVA misclassification, then either \code{studycause_map} or the misclassification matrices need to be provided.
+#' Misclassification matrix estimates in \code{CCVA_missmat} are only available for CCVA algorithms \href{https://www.jogh.org/documents/issue201601/jogh-06-010601.pdf}{EAVA}, \href{https://www.tandfonline.com/doi/abs/10.1080/01621459.2016.1152191}{InSilicoVA}, and InterVA (\doi{10.3402/gha.v5i0.19281}). For them the algorithm names in input data must be \code{"eava"}, \code{"insilicova"}, and \code{"interva"}. Otherwise, users must input misclassification matrices in \code{missmat} (see more details in \code{missmat}).
 #'
-#' More generally, this calibrates population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
-#'
-#' @param va_data Named list. Algorithm-specific unlabeled data.
-#'
-#' It expects a named list \code{list("algo1" = algo1_output, "algo2" = algo2_output, ...)}.
-#'
-#' For VA-calibration, only \code{"eava"}, \code{"insilicova"}, and \code{"interva"} algorithms are allowed for using the stored CCVA misclassification matrices in \code{"CCVA_missmat"}. Otherwise need to provide custom misclassification matrices in \code{missmat} (see more details in \code{missmat}).
-#'
-#' VA data provided for each algorithm (\code{algo1_output}, \code{algo2_output}, ...) can be
-#'    1. CCVA outputs (such as from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA),
-#'    2. individual broad cause of death (as output from \code{cause_map}), or
+#' VA data provided for each algorithm (\code{algo1_output}, \code{algo2_output}, ...) can be either
+#'    1. outputs of CCVA algorithms (output from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA), or
+#'    2. individual broad cause of deaths (output from \code{cause_map}), or
 #'    3. a vector of cause-specific death counts.
 #'
-#' For a general purpose of calibrating categorical classifiers, it expects the output provided for each algorithm (\code{algo1_output}, \code{algo2_output}, ...) are one of the following formats:
-#'    1. A binary matrix arranged as individuals along rows and class labels as columns. 1 occurs exactly once for each individual indicating the estimated class label.
+#' More generally, it can calibrate for any discrete classifier. In that case, the input must be one of these two types:
+#'    1. A binary matrix arranged as individuals along rows and class labels as columns. For each individual (row), 1 occurs exactly once and it indicates the estimated class label. Other elements in the row are 0.
 #'    2. A vector of label-specific counts. This indicates the estimated number of individuals for each label.
 #'
 #'
 #' @param age_group Character.
 #'
-#' Required only for VA-calibration if \code{missmat} is not provided, and CCVA misclassification matrices stored in \code{"CCVA_missmat"} are to be used (default).
+#' When \code{missmat} is \code{NULL}, this indicates the age group for which the misclassification matrix estimates in \code{"CCVA_missmat"} should be applied (default).
 #'
-#' Indicates age group. \code{"neonate"} for deaths within 0-27 days after birth, and \code{"child"} for deaths within 1-59 months.
+#' It can be either \code{"neonate"} for neonatal deaths occurring between 0-27 days after birth, and \code{"child"} for deaths among children occurring between 1-59 months.
 #'
 #'
 #' @param country Character.
 #'
-#' Required only for VA-calibration if \code{missmat} is not provided, and CCVA misclassification matrices stored in \code{"CCVA_missmat"} are to be used (default).
+#' When \code{missmat} is \code{NULL}, this indicates the country for which the misclassification matrix estimates in \code{"CCVA_missmat"} should be applied (default).
 #'
-#' Indicates the country \code{va_data} is from. Country-specific calibration is performed for "Bangladesh", "Ethiopia", "Kenya", "Mali", "Mozambique", "Sierra Leone", and "South Africa".
-#'
-#' Any other country is matched with "other".
+#' If input is "Bangladesh", "Ethiopia", "Kenya", "Mali", "Mozambique", "Sierra Leone", or "South Africa", then their corresponding misclassification matrix is applied. For any other country, the estimate for "other" is applied (see \code{"CCVA_missmat"} for more details).
 #'
 #'
-#' @param missmat_type Character. Indicates the type of misclassification matrices provided in \code{missmat}.
+#' @param missmat_type Character. Indicates the type of misclassification matrix estimates provided in \code{missmat}.
 #'
 #' \code{"prior"} (default) Dirichlet priors for each row of the misclassification matrix.
 #'
-#' \code{"fixed"} A fixed misclassification matrix that is used for calibration.
+#' \code{"fixed"} A fixed misclassification matrix.
 #'
-#' \code{"samples"} Misclassification matrix samples.
+#' \code{"samples"} Random samples of misclassification matrix.
 #'
-#' Uncertainty in the misclassification matrix estimates is propagated only when using \code{"prior"} or \code{"samples"}.
+#' Uncertainty in misclassification matrix estimates is only propagated for \code{"prior"} or \code{"samples"}.
 #'
+#' @param studycause_map Named character vector. A mapping of observed causes (in \code{va_data}) to broad causes (for which misclassification estimates are available in \code{"CCVA_missmat"}).
 #'
-#' @param studycause_map Named character vector. A mapping of causes in \code{va_data} to that in \code{"CCVA_missmat"}.
+#' Required only when \code{missmat} is \code{NULL}, and causes observed in \code{va_data} are not a subset of broad causes in \code{"CCVA_missmat"} (see \code{"CCVA_missmat"} for list of causes).
 #'
-#' Required only when \code{missmat} is missing, and causes in \code{va_data} differ from or are not a subset of causes in \code{"CCVA_missmat"} (see \code{"CCVA_missmat"} for list of causes).
+#' For example, if causes observed in \code{va_data} for neonates are "cause1", "cause2", "cause3", and "cause4", \code{studycause_map} expects input as \code{c("cause1" = "pneumonia", "cause2" = "ipre", "cause3" = "other", "cause4" = "other")}.
 #'
-#' For example, if causes in \code{va_data} for neonates are "cause1", "cause2", "cause3", and "cause4", \code{studycause_map} expects \code{c("cause1" = "pneumonia", "cause2" = "ipre", "cause3" = "other", "cause4" = "other")}.
+#' @param missmat Named list. Similarly structured as \code{va_data}. For example, \code{list("algo1" = missmat_algo1, "algo2" = missmat_algo2, ...)}.
 #'
+#' For \code{missmat_type = "prior"}, \code{missmat_algo1}, \code{missmat_algo2}, ... are matrices with positive entries and arranged as CHAMPS cause \out{×} VA cause. Each row of the matrix is a vector of Dirichlet scale parameters. This the Dirichlet prior assumed on the corresponding row of the misclassification matrix. See stored estimates \code{CCVA_missmat$neonate$eava$asDirich$Mozambique} for example.
 #'
-#' @param missmat Named list. Same structure as \code{va_data}.
+#' For \code{missmat_type = "fixed"}, \code{missmat_algo1}, \code{missmat_algo2}, ... are misclassification matrices arranged as CHAMPS cause \out{×} VA cause. See stored estimates \code{CCVA_missmat$neonate$eava$postmean$Mozambique} for example.
 #'
-#' Not needed when using the misclassification matrices stored in \code{"CCVA_missmat"}. Be sure to specify \code{age_group}, \code{country}, \code{missmat_type}, and \code{studycause_map} accordingly.
+#' For \code{missmat_type = "samples"}, \code{missmat_algo1}, \code{missmat_algo2}, ... are arrays of misclassification matrix samples arranged as samples \out{×} CHAMPS cause \out{×} VA cause. \code{missmat_algo1[i,,]} is the i-th sample of misclassification matrix for \code{algo1}. See the samples stored in the \href{https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices}{CCVA-Misclassification-Matrices} GitHub repository for example.
 #'
-#' When causes in \code{va_data} are not a subset of causes in \code{"CCVA_missmat"} and \code{studycause_map} is not provided, \code{missmat} expects a named list as \code{list("algo1" = missmat_algo1, "algo2" = missmat_algo2, ...)}.
+#' Names and length of \code{missmat} must be identical to \code{va_data}.
 #'
-#' If \code{missmat_type = "prior"}, each of \code{missmat_algo1}, \code{missmat_algo2}, ... is a matrix arranged as CHAMPS cause X VA cause. Each row of the matrix is a Dirichlet approximation of the respective row of the misclassification matrix. This is structured similar to, for example, \code{CCVA_missmat$neonate$eava$asDirich}.
+#' Users are not required to provide \code{missmat} for using the stored estimates in \code{"CCVA_missmat"}. They can simply input the required \code{age_group}, \code{country}, \code{missmat_type}, and \code{studycause_map} accordingly.
 #'
-#' If \code{missmat_type = "fixed"}, each of \code{missmat_algo1}, \code{missmat_algo2}, ... is a misclassification matrix arranged as CHAMPS cause X VA cause. This is structured similar to, for example, \code{CCVA_missmat$neonate$eava$postmean} which contain the posterior mean and uses it as a default.
+#' \code{missmat} needs to be input when causes observed in \code{va_data} are not a subset of CHAMPS broad causes (in \code{"CCVA_missmat"}) and \code{studycause_map} is not provided.
 #'
-#' If \code{missmat_type = "samples"}, each of \code{missmat_algo1}, \code{missmat_algo2}, ... is an array arranged as samples X CHAMPS cause X VA cause. Each index along the first dimension is a misclassification matrix sample. This is structured similar to, for example, \code{CCVA_missmat$neonate$eava$postsamples} which are available at \href{https://github.com/sandy-pramanik/CCVA-Misclassification-Matrices}{GitHub repository}.
+#' For a general purpose of calibrating categorical classifiers, CHAMPS and VA causes can be interpreted as true and estimated labels and users must input \code{missmat}.
 #'
-#' Names and length must be identical to \code{va_data}.
+#' @param donotcalib Named list. List of causes for each algorithm that users do not want to calibrate. The set of causes can differ across algorithms.
 #'
-#' For a general purpose of calibrating categorical classifiers, CHAMPS and VA causes are replaced by true and estimated labels.
+#' Default: \code{list("eava"="other", "insilicova"="other", "interva"="other")}. When using the stored estimates in \code{CCVA_missmat}, this implies that the cause-specific mortality fractions (CSMF) for CHAMPS broad cause \code{"other"} is not calibrated.
 #'
+#' When causes observed in \code{va_data} are not a subset of CHAMPS broad causes and \code{studycause_map} is provided, all observed causes in \code{va_data} that match with the causes in \code{donotcalib} are not calibrated.
 #'
-#' @param donotcalib Named list. List of causes that we do not want to calibrate for each algorithm.
+#' Set \code{list("eava"=NULL, "insilicova"=NULL, "interva"=NULL)} to calibrate all causes.
 #'
-#' Default for VA-calibration is \code{list("eava"="other", "insilicova"="other", "interva"="other")}; that is, cause-specific mortality fractions (CSMF) for \code{"other"} cause is not calibrated.
-#'
-#' When \code{studycause_map} is provided, all causes in \code{va_data} that are matched with the causes in \code{donotcalib} are not calibrated.
-#'
-#' Set \code{list("eava"=NULL, "insilicova"=NULL, "interva"=NULL)} if calibration for all causes is desired.
-#'
-#' For a general purpose of calibrating categorical classifiers, causes are replaced by labels.
-#'
+#' For a general purpose of calibrating categorical classifiers, causes can be interpreted as class labels and specified accordingly.
 #'
 #' @param donotcalib_type Character. \code{"learn"} (default) or \code{"fixed"}.
 #'
-#' For \code{"fixed"}, only broad causes that are provided in \code{"donotcalib"} are not calibrated.
+#' For \code{donotcalib_type="fixed"}, only the causes specified in \code{"donotcalib"} are not calibrated.
 #'
-#' For \code{"learn"}, it learns additional causes in \code{"missmat"} that cannot be calibrated.
+#' For \code{donotcalib_type="learn"}, it learns additional causes from misclassification matrix in \code{"missmat"} that cannot be calibrated.
 #'
-#' When misclassification rates for a VA cause do not change across CHAMPS causes, the calibration equation becomes underdetermined (see the footnote on pg. 1227 in \href{https://projecteuclid.org/journals/annals-of-applied-statistics/volume-19/issue-2/Modeling-structure-and-country-specific-heterogeneity-in-misclassification-matrices-of/10.1214/24-AOAS2006.full}{Pramanik et al. (2025)}). When \code{donotcalib_type="learn"}, it screens VA causes that do not vary beyond \code{nocalib.threshold}.
+#' When misclassification rates for a VA cause do not change across CHAMPS causes, the calibration equation becomes underdetermined (see the footnote on pg. 1227 in \href{https://projecteuclid.org/journals/annals-of-applied-statistics/volume-19/issue-2/Modeling-structure-and-country-specific-heterogeneity-in-misclassification-matrices-of/10.1214/24-AOAS2006.full}{Pramanik et al. (2025)}). When \code{donotcalib_type="learn"}, it screens VA causes that do not vary beyond \code{nocalib.threshold}. These causes are added to the \code{donotcalib} list.
 #'
-#' For a general purpose of calibrating categorical classifiers, causes are replaced by labels.
-#'
+#' For a general purpose of calibrating categorical classifiers, causes can be interpreted as class labels and specified accordingly.
 #'
 #' @param nocalib.threshold Numeric in \code{(0,1)}.
 #'
-#' When \code{donotcalib_type="learn"}, this threshold is used to screen VA causes that are not calibrated.
+#' The threshold used to screen VA causes when \code{donotcalib_type="learn"}.
 #'
 #' Default: 0.1.
 #'
-#'
-#' @param path_correction Logical. Setting \code{TRUE} improves stability in calibration.
+#' @param path_correction Logical. Setting \code{TRUE} shrinks misclassification matrix towards the identity matrix to improve stability in VA-Calibration.
 #'
 #' Default is \code{TRUE}.
-#'
 #'
 #' @param ensemble Logical. Whether to perform ensemble calibration when outputs from multiple algorithms are provided.
 #'
 #' Default is \code{TRUE}.
 #'
+#' @param pshrink_strength Positive numeric. Degree of shrinkage of calibrated CSMF estimates towards its uncalibrated estimates. This is the parameter \code{eta} in the prior of calibrated CSMF \code{p} (see pg. 1226 in \href{https://projecteuclid.org/journals/annals-of-applied-statistics/volume-19/issue-2/Modeling-structure-and-country-specific-heterogeneity-in-misclassification-matrices-of/10.1214/24-AOAS2006.full}{Pramanik et al. (2025)}).
 #'
-#' @param pshrink_strength Positive numeric. Degree of shrinkage of calibrated CSMF estimate towards uncalibrated estimates.
-#'
-#' \code{pshrink_strength=0} when \code{path_correction=TRUE}.
+#' Only used when \code{path_correction=FALSE}. \code{pshrink_strength} is set to 0 when \code{path_correction=TRUE}.
 #'
 #' Defaults to 4 when \code{path_correction=FALSE}.
 #'
@@ -144,32 +130,39 @@
 #' @param nCore Positive integer. Number of cores to run multiple chains in parallel for Stan sampling. Default 1.
 #'
 #'
-#' @param adapt_delta_stan Numeric in \code{(0,1)}. \code{"adapt_delta"} parameter in \code{rstan}. Default 0.9.
+#' @param adapt_delta_stan Numeric in \code{(0,1)}. \code{adapt_delta} parameter in \code{rstan}.
 #'
-#' Influences the behavior of the No-U-Turn Sampler (NUTS), the primary MCMC sampling algorithm in Stan.
+#' Influences the behavior of the No-U-Turn Sampler (NUTS) in Stan.
 #'
-#'
-#' @param refresh.stan Positive integer. Report progress at every \code{refresh.stan}-th iteration.
-#'
-#' Default \code{(nBurn + nMCMC*nThin)/10}, that is, at every 10% progress.
+#' Default 0.9.
 #'
 #'
-#' @param seed Numeric. \code{"seed"} parameter in rstan. Default 1.
+#' @param refresh_stan Positive integer. Print every \code{refresh_stan}% progress.
+#'
+#' Default 20.
 #'
 #'
-#' @param verbose Logical. Reports progress or not. Default is \code{TRUE}.
+#' @param seed Numeric. \code{seed} parameter in rstan. Default 1.
 #'
 #'
-#' @param saveoutput Logical. Save output or not. Default is \code{TRUE}.
+#' @param verbose Logical. Whether to report progress (\code{TRUE}) or not (\code{FALSE}).
+#'
+#' Default \code{TRUE}.
 #'
 #'
-#' @param output_filename Character. Output name to save as. Default \code{vacalibration_out}.
+#' @param saveoutput Logical. Save output (\code{TRUE}) or not (\code{FALSE}).
+#'
+#' Default \code{TRUE}.
 #'
 #'
-#' @param output_dir Output directory or file path to save at. Default \code{getwd()}, the working directory.
+#' @param output_filename Character. Output name to save as.
+#'
+#' Default \code{vacalibration_out}.
 #'
 #'
-#' @param plot_it Logical. Whether to return comparison plot for summary. Default \code{TRUE}.
+#' @param output_dir Output directory or file path to save at.
+#'
+#' Default \code{getwd()}, the working directory.
 #'
 #'
 #' @return A list with components:
@@ -188,23 +181,51 @@
 #'   \item \code{donotcalib_tomodel} — This indicates causes that are not calibrated in each calibration. This is a modified \code{donotcalib_study} if \code{donotcalib_type} is provided and \code{ensemble=TRUE}. It is a logical matrix arranged as algorithm \out{×} VA causes (or estimated labels).
 #'   \item \code{calibrated} — \code{TRUE} or \code{FALSE} indicating whether Stan sampling was performed for calibration.
 #'   \item \code{lambda_calibpath} — When \code{path_correction=TRUE}, this indicates the degree of shrinkage of CSMF for each algorithm towards uncalibrated estimates. This is a vector of numerics in \code{[0,1]} showing degrees of shrinkage for each algorithm.
+#'   \item \code{K} — Number of algorithms.
+#'   \item \code{nCause} — Number of causes.
+#'   \item \code{causes} — Name of causes.
 #'   \item \code{input} — List of inputs.
 #' }
+#'
+#'
+#' @references
+#' Pramanik, S, et al. (2026)
+#' Country-Specific Estimates of Misclassification Rates of Computer-Coded Verbal Autopsy Algorithms
+#' BMJ Global Health
+#' \doi{10.1136/bmjgh-2025-021747}
+#'
+#' Pramanik, S, et al. (2025)
+#' Modeling structure and country-specific heterogeneity in misclassification matrices of verbal autopsy-based cause of death classifiers
+#' Annals of Applied Statistics
+#' \href{https://projecteuclid.org/journals/annals-of-applied-statistics/volume-19/issue-2/Modeling-structure-and-country-specific-heterogeneity-in-misclassification-matrices-of/10.1214/24-AOAS2006.short}{Link}
+#'
+#' Fiksel, J., et al. (2022)
+#' Generalized Bayes Quantification Learning under Dataset Shift
+#' Journal of the American Statistical Association
+#' \href{https://www.tandfonline.com/doi/full/10.1080/01621459.2021.1909599}{Link}
+#'
+#' Datta, A, et al. (2021)
+#' Regularized Bayesian transfer learning for population-level etiological distributions.
+#' Biostatistics
+#' \doi{10.1093/biostatistics/kxaa001}
 #'
 #' @examples
 #'
 #' \donttest{
-#' ######### neonatal deaths in COMSA-Mozambique #########
-#' vacalibration::comsamoz_CCVAoutput$neonate$eava  # output from running EAVA
-#' vacalibration::comsamoz_CCVAoutput$neonate$insilicova  # output from running InSilicoVA
-#' vacalibration::comsamoz_CCVAoutput$neonate$interva  # output from running InterVA
+#' ######### COMSA-Mozambique VA-COD data #########
+#' data(comsamoz_CCVAoutput)
+#'
+#' # neonatal deaths
+#' comsamoz_CCVAoutput$neonate$eava  # output from running EAVA
+#' comsamoz_CCVAoutput$neonate$insilicova  # output from running InSilicoVA
+#' comsamoz_CCVAoutput$neonate$interva  # output from running InterVA
 #'
 #'
 #'
 #' ######### Algorithm-Specific Calibration #########
 #'
 #' # EAVA
-#' vacalib_out_eava = vacalibration(va_data = vacalibration::comsamoz_CCVAoutput$neonate[1],
+#' vacalib_out_eava = vacalibration(va_data = comsamoz_CCVAoutput$neonate[1],
 #'                                  age_group = "neonate", country = "Mozambique",
 #'                                  saveoutput = FALSE)
 #'
@@ -219,7 +240,7 @@
 #'
 #'
 #' # InSilicoVA
-#' vacalib_out_insilicova = vacalibration(va_data = vacalibration::comsamoz_CCVAoutput$neonate[2],
+#' vacalib_out_insilicova = vacalibration(va_data = comsamoz_CCVAoutput$neonate[2],
 #'                                        age_group = "neonate", country = "Mozambique",
 #'                                        saveoutput = FALSE)
 #'
@@ -234,7 +255,7 @@
 #'
 #'
 #' # InterVA
-#' vacalib_out_interva = vacalibration(va_data = vacalibration::comsamoz_CCVAoutput$neonate[3],
+#' vacalib_out_interva = vacalibration(va_data = comsamoz_CCVAoutput$neonate[3],
 #'                                     age_group = "neonate", country = "Mozambique",
 #'                                     saveoutput = FALSE)
 #'
@@ -250,7 +271,7 @@
 #'
 #'
 #' ######### Ensemble Calibration #########
-#' vacalib_out_ensemble = vacalibration(va_data = vacalibration::comsamoz_CCVAoutput$neonate,
+#' vacalib_out_ensemble = vacalibration(va_data = comsamoz_CCVAoutput$neonate,
 #'                                      age_group = "neonate", country = "Mozambique",
 #'                                      saveoutput = FALSE)
 #'
@@ -278,27 +299,24 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
                           pshrink_strength = NULL,
                           nMCMC = 5000, nBurn = 5000, nThin = 1,
                           nChain = 1, nCore = 1,
-                          adapt_delta_stan = .9, refresh.stan = NULL,
+                          adapt_delta_stan = .9, refresh_stan = NULL,
                           seed = 1, verbose = TRUE, saveoutput = FALSE,
-                          output_filename = NULL, output_dir = NULL,
-                          plot_it = TRUE){
+                          output_filename = NULL, output_dir = NULL){
 
 
-  input.list = as.list(environment())
+  input_vacalib = as.list(environment())
 
   # default
   # how frequently print stan sampling status
-  if(is.null(refresh.stan)){
+  if(is.null(refresh_stan)){refresh_stan = .25}
 
-    if(verbose){
+  if(verbose){
 
-      refresh.stan = max((nBurn + nMCMC*nThin)/10, 1)
+    refresh_stan = max(round((nBurn + nMCMC*nThin)*refresh_stan), 1)
 
-    }else{
+  }else{
 
-      refresh.stan = 0
-
-    }
+    refresh_stan = 0
 
   }
 
@@ -318,37 +336,44 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
   # rewriting as a list of broad-cause-specific death count vector
   if(is.null(va_data)){
 
-    message("Need 'va_data' input.")
     message("")
-    message("Provide VA-only (or unlabeled) data in 'va_data' to calibrate.")
-    message("For example, 'va_data'=list('eava'=eava_output, 'insilicova'=insilicova_output, 'interva'=interva_output).")
+    message("Provide VA-only (or unlabeled) data in 'va_data' for calibrating.")
     message("")
-    message("For VA calibration, supply a list of outputs from CCVA algorithms:")
-    message("     1. For EAVA, provide output from the codEAVA() function in EAVA package.")
-    message("     2. For InSilicoVA and InteVA, provide outputs from the openVA package.")
+    message("Input should be as 'va_data'=list('eava'=eava_output, 'insilicova'=insilicova_output, 'interva'=interva_output).")
+    message("")
+    message("For each algorithm,")
+    message("     1. either provide outputs of CCVA algorithms (that is, output from codEAVA() function in EAVA package, or codVA() function in openVA package), or")
+    message("     2. provide a named vector of death counts with causes as names.")
+    message("")
+    message("See the documentation for more details.")
     stop("")
 
   }else if(!is.list(va_data)){
 
-    message("'va_data' must be a list.")
-    message("For example, 'va_data'=list('eava'=eava_output, 'insilicova'=insilicova_output, 'interva'=interva_output).")
     message("")
-    message("For VA-calibration:")
-    message("     1. For EAVA, provide output from the codEAVA() function in EAVA package.")
-    message("     2. For InSilicoVA and InteVA, provide outputs from the openVA package.")
+    message("Provide VA-only (or unlabeled) data in 'va_data' for calibrating.")
+    message("")
+    message("Input should be as 'va_data'=list('eava'=eava_output, 'insilicova'=insilicova_output, 'interva'=interva_output).")
+    message("")
+    message("For each algorithm,")
+    message("     1. either provide outputs of CCVA algorithms (that is, output from codEAVA() function in EAVA package, or codVA() function in openVA package), or")
+    message("     2. provide a named vector of death counts with causes as names.")
+    message("")
+    message("See the documentation for more details.")
     stop("")
 
   }else if(is.null(names(va_data))){
 
-    message("'va_data' must be a named list. Component names indicate CCVA algorithms.")
+    message("'va_data' must be a named list, where the names indicate the CCVA algorithms.")
     message("For example, 'va_data'=list('eava'=eava_output, 'insilicova'=insilicova_output, 'interva'=interva_output).")
+    message("For using the stored misclassification matrix estimates 'CCVA_missmat', use 'eava', 'insilicova', and 'interva' for EAVA, InSilicoVA, and InterVA.")
     stop("")
 
   }else{
 
     if(verbose){
 
-      message("Preparing 'va_data' for calibration ...")
+      message("* Preparing VA data for calibration")
 
     }
 
@@ -361,20 +386,22 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
       if(length(dim(va_data[[k]]))==2){
 
-        if((ncol(va_data[[k]])==2)&&(isTRUE(all.equal(sum(!(colnames(va_data[[k]]) %in% c("ID", "cause", "cause1"))), 0)))){
+        if(ncol(va_data[[k]])==2){
 
           # outputs from EAVA and OpenVA
 
           ## hard check: whether has columns names like cause_map() outputs
-          if(is.null(colnames(va_data[[k]]))){
+          if((!is.null(colnames(va_data[[k]])))&&(isTRUE(all.equal(sum(!(colnames(va_data[[k]]) %in% c("ID", "cause", "cause1"))), 0)))){
 
-            message(paste0("'va_data' for ", names(va_data)[k], " algorithm matches output from EAVA or OpenVA."))
-            message("Must have 'ID' and 'cause'/'cause1' as column names.")
+            # broad-cause specific death count vector
+            va_data_tomodel[[k]] = colSums(cause_map(df = va_data[[k]], age_group = age_group))
+
+          }else{
+
+            message(paste0("'va_data' for ", names(va_data)[k], " algorithm matches the format of outputs from EAVA or OpenVA, but it must have 'ID' and 'cause'/'cause1' as column names."))
             stop("")
-          }
 
-          # broad-cause specific death count vector
-          va_data_tomodel[[k]] = colSums(cause_map(df = va_data[[k]], age_group = age_group))
+          }
 
         }else{
 
@@ -384,9 +411,9 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
           ### whether has column names
           if(is.null(colnames(va_data[[k]]))){
 
-            message(paste0("'va_data' for ", names(va_data)[k], " algorithm matches broad cause mapping."))
-            message("Must have broad causes as column names.")
+            message(paste0("'va_data' for ", names(va_data)[k], " algorithm matches the output format of 'cause_map()'. It must have broad causes as column names."))
             stop("")
+
           }
 
           # ### whether has rownames
@@ -407,7 +434,8 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
                                     })
 
-          if(sum(singlecause.check)>=2){
+          # if(sum(singlecause.check)>=2){
+          if(sum(singlecause.check)>0){
 
             message(va_data[[k]][singlecause.check,])
             message(paste0("'va_data' for ", names(va_data)[k], " algorithm for these rows does not look like single-cause predictions."))
@@ -428,11 +456,10 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
         count.check = sum(va_data[[k]])==sum(floor(va_data[[k]]))
         if(!count.check) {
 
-          message(paste0("'va_data' for ", names(va_data)[k], " algorithm must be a vector of death counts for each broad cause."))
+          message(paste0("'va_data' for ", names(va_data)[k], " algorithm must be a named vector of death counts with causes as names."))
           stop("")
 
         }
-
 
         # broad-cause specific death count vector
         va_data_tomodel[[k]] = va_data[[k]]
@@ -467,7 +494,7 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
           message("Causes specified in 'va_data':")
           message(paste0("For algorithm ", names(va_data_tomodel)[1], ": ", paste0(names(va_data_tomodel[[1]]), collapse = ', ')))
           message(paste0("For algorithm ", names(va_data_tomodel)[k], ": ", paste0(names(va_data_tomodel[[k]]), collapse = ', ')))
-          message("Causes in 'va_data' for algorithms ", names(va_data_tomodel)[1]," and ", names(va_data_tomodel)[k]," do not match.")
+          message("They must be identical.")
           stop("")
 
         }
@@ -480,7 +507,7 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
     if(verbose){
 
-      message("Preparing 'va_data' for calibration ... Done.")
+      # message("Preparing VA data for calibration ... Done.")
       message("")
 
     }
@@ -518,116 +545,84 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
       ### default: CHAMPS ----
 
       utils::data("CCVA_missmat", package = "vacalibration", envir = environment())
+      # print(CCVA_missmat$neonate$eava$postmean$Mozambique)
 
       if(is.null(age_group)){
 
-        message("Since 'missmat' is not provided, provide the age group.")
-        message("Must be 'neonate' (for 0-27 days) or 'child' (for 1-59 months).")
-        message("Otherwise specify your own misclassification matrix with algorithm names in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Provide 'age_group' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("'age_group' must be 'neonate' (for 0-27 days) or 'child' (for 1-59 months).")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       if(is.null(country)){
 
-        message("Since 'missmat' is not provided, specify the country of for the 'va_data'")
-        message("Must be 'Bangladesh', 'Ethiopia', 'Kenya', 'Mali', 'Mozambique', 'Sierra Leone', or 'South Africa'.")
-        message("Otherwise treated as 'other'.")
-        message("If this is not desired, specify your own misclassification matrix with algorithm names in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Provide 'country' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("CHAMPS-based estimates are available for 'Bangladesh', 'Ethiopia', 'Kenya', 'Mali', 'Mozambique', 'Sierra Leone', or 'South Africa'. For any other country, CHAMPS estimate for 'other' is used and this is done within the package.")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       if(!all(names(va_data_tomodel) %in% c("eava", "insilicova", "interva"))){
 
-        message("Since 'missmat' is not provided, algorithm names must be either 'eava', 'insilicova', or 'interva' to use stored CHAMPS-based estimates.")
-        message("Otherwise specify your own misclassification matrix in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Algorithm names must be provided as component names in 'va_data' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("CHAMPS-based estimates are available for 'eava', 'insilicova', and 'interva'.")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       country_tomodel = ifelse(country %in% names(CCVA_missmat[[1]][[1]]$postmean), country, "other")
       # print(country_tomodel)
-      message(paste0("Using ", country_tomodel, "'s misclassification matrix for calibration."))
+      if(verbose){
 
-      Mmat.fixed_input = lapply(1:length(va_data_tomodel),
-                                FUN = function(k){
-
-                                  CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$postmean[[country_tomodel]]
-
-                                })
-      names(Mmat.fixed_input) = names(va_data_tomodel)
-      # print(Mmat.asDirich)
-      # print(CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich[[ifelse(country %in% CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich, country, "other")]])
-
-      if(isTRUE(all.equal(max(table(names(va_data_tomodel[[1]]))), 1))&all(names(va_data_tomodel[[1]]) %in% colnames(Mmat.fixed_input[[1]]))){
-
-        # ## study causes subset of CHAMPS ----
-        # Mmat.fixed_tomodel = lapply(1:length(va_data_tomodel),
-        #                             FUN = function(k){
-        #
-        #                               tempmat = Mmat.fixed[[k]][names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
-        #                               tempmat = tempmat/rowSums(tempmat)
-        #                               rownames(tempmat) = colnames(tempmat) = names(va_data_tomodel[[k]])
-        #                               return(tempmat)
-        #
-        #                             })
-        # names(Mmat.fixed_tomodel) = names(va_data_tomodel)
-
-      }else{
-
-        ## study causes outside CHAMPS ----
-
-        if(is.null(studycause_map)){
-
-          message(paste0("Study causes: ", names(va_data_tomodel[[1]])))
-          message(paste0("CHAMPS causes: ", colnames(CCVA_missmat[[1]][[1]]$postmean[[1]])))
-          message("Study causes are not a subset of CHAMPS causes.")
-          message("Either map study causes to CHAMPS causes.")
-          message("    For example, 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...).")
-          message("Or specify your own misclassification matrix in 'missmat'.")
-          message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
-          stop("")
-
-        }
-
-        if(!is.character(studycause_map)){
-
-          message("'studycause_map' must be of the format: c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...)}.")
-          stop("")
-
-        }
-
-        if(isFALSE(all(names(va_data_tomodel[[1]]) %in% names(studycause_map)))){
-
-          message(paste0("Match not provided for ", paste0(names(va_data_tomodel[[1]])[which(!(names(va_data_tomodel[[1]]) %in% names(studycause_map)))], collapse = ', ')))
-          stop("")
-
-        }
+        message(paste0("* Using the misclassification matrix of ", country_tomodel, " for calibration"))
+        message("")
 
       }
+
+      Mmat_input = lapply(1:length(va_data_tomodel),
+                          FUN = function(k){
+
+                            CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$postmean[[country_tomodel]]
+
+                          })
+      names(Mmat_input) = names(va_data_tomodel)
+      # print(Mmat.asDirich)
+      # print(CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich[[ifelse(country %in% CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich, country, "other")]])
 
     }else{
 
       ### user provided ----
+      if(verbose){
+
+        message(paste0("* Using the user-specified misclassification matrix for calibration"))
+        message("")
+
+      }
 
       # hard checks
       if(!is.list(missmat)){
 
-        message("'missmat' must be a named list like 'va_data', providing algorithm-specific fixed for misclassification matrices.")
+        message("'missmat' must be a named list like 'va_data'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
-      }else if(is.null(names(missmat))||isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
+      }else if(is.null(names(missmat))){
 
-        message("The list 'missmat' must have the same names as 'va_data', representing the algorithms.")
+        message("'missmat' must be a named list like 'va_data'. The component names indicate CCVA algorithms, and they must be identical to the component names provided in 'va_data'.")
+        message("See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
+        stop("")
+
+      }else if(isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
+
+        message("'missmat' must be a named list like 'va_data' with component names indicating CCVA algorithms. The algorithm names provided in 'missmat' and 'va_data' must be identical.")
         stop("")
 
       }else{
 
-        Mmat = missmat[names(va_data_tomodel)]
+        Mmat = missmat[names(va_data_tomodel)]  # ordering missmat and va_data_tomodel according to the algorithms in the same way
 
         for(k in 1:length(Mmat)){
 
@@ -637,6 +632,7 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
                                        any(v<0)||isFALSE(all.equal(sum(v), 1))
 
                                      })
+
           if(sum(nonsimplex.entries)>0){
 
             message(paste0("Row index in misclassification matrix: ", paste0(which(nonsimplex.entries), collapse = ", "), "."))
@@ -653,9 +649,59 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
         }
 
-        Mmat.fixed_input = Mmat
+        Mmat_input = Mmat
 
       }
+
+    }
+
+    if(all(names(va_data_tomodel[[1]]) %in% colnames(Mmat_input[[1]]))){
+
+      ## study causes subset of CHAMPS ----
+      Mmat_temp = lapply(1:length(va_data_tomodel),
+                         FUN = function(k){
+
+                           tempmat = Mmat_input[[k]][names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
+                           tempmat = tempmat/rowSums(tempmat)
+                           rownames(tempmat) = colnames(tempmat) = names(va_data_tomodel[[k]])
+                           return(tempmat)
+
+                         })
+      names(Mmat_temp) = names(va_data_tomodel)
+      Mmat_input = Mmat_temp
+
+    }else{
+
+      ## study causes outside CHAMPS ----
+
+      if(is.null(studycause_map)){
+
+        message(paste0("Study causes: ", names(va_data_tomodel[[1]])))
+        message(paste0("CHAMPS causes: ", colnames(CCVA_missmat[[1]][[1]]$postmean[[1]])))
+        message("Study causes are not a subset of CHAMPS causes.")
+        message("")
+        message("Either map study causes to CHAMPS causes. For this specify 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...).")
+        message("")
+        message("Or, specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
+        stop("")
+
+      }
+
+      if(!is.character(studycause_map)){
+
+        message("'studycause_map' must be a named character vector and should provided as 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...)")
+        stop("")
+
+      }
+
+      if(isFALSE(all(names(va_data_tomodel[[1]]) %in% names(studycause_map)))){
+
+        message(paste0("Match not provided for ", paste0(names(va_data_tomodel[[1]])[which(!(names(va_data_tomodel[[1]]) %in% names(studycause_map)))], collapse = ', ')))
+        stop("")
+
+      }
+
+      studycause_map = studycause_map[names(va_data_tomodel[[1]])]
 
     }
 
@@ -669,204 +715,92 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
       utils::data("CCVA_missmat", package = "vacalibration", envir = environment())
       # print(CCVA_missmat$neonate$eava$postmean$Mozambique)
-      # print(CCVA_missmat$neonate$eava$asDirich$Mozambique)
 
       if(is.null(age_group)){
 
-        message("Since 'missmat' is not provided, provide the age group.")
-        message("Must be 'neonate' (for 0-27 days) or 'child' (for 1-59 months).")
-        message("Otherwise specify your own misclassification matrix with algorithm names in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Provide 'age_group' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("'age_group' must be 'neonate' (for 0-27 days) or 'child' (for 1-59 months).")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       if(is.null(country)){
 
-        message("Since 'missmat' is not provided, specify the country of for the 'va_data'")
-        message("Must be 'Bangladesh', 'Ethiopia', 'Kenya', 'Mali', 'Mozambique', 'Sierra Leone', or 'South Africa'.")
-        message("Otherwise treated as 'other'.")
-        message("If this is not desired, specify your own misclassification matrix with algorithm names in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Provide 'country' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("CHAMPS-based estimates are available for 'Bangladesh', 'Ethiopia', 'Kenya', 'Mali', 'Mozambique', 'Sierra Leone', or 'South Africa'. For any other country, CHAMPS estimate for 'other' is used and this is done within the package.")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       if(!all(names(va_data_tomodel) %in% c("eava", "insilicova", "interva"))){
 
-        message("Since 'missmat' is not provided, algorithm names must be either 'eava', 'insilicova', or 'interva' to use stored CHAMPS-based estimates.")
-        message("Otherwise specify your own misclassification matrix in 'missmat'.")
-        message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
+        message("'missmat' is not provided. Algorithm names must be provided as component names in 'va_data' to use CHAMPS-based misclassification matrix estimates stored in 'CCVA_missmat'.")
+        message("CHAMPS-based estimates are available for 'eava', 'insilicova', and 'interva'.")
+        message("Otherwise specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
       }
 
       country_tomodel = ifelse(country %in% names(CCVA_missmat[[1]][[1]]$asDirich), country, "other")
       # print(country_tomodel)
-      message(paste0("Using ", country_tomodel, "'s misclassification matrix for calibration."))
+      if(verbose){
+
+        message(paste0("* Using the misclassification matrix of ", country_tomodel, " for calibration"))
+        message("")
+
+      }
 
       # print(1:length(va_data_tomodel))
       # print(names(va_data_tomodel))
       # print(CCVA_missmat[[age_group]][[names(va_data_tomodel)[1]]]$asDirich[[country_tomodel]])
-      Mmat.asDirich_input = lapply(1:length(va_data_tomodel),
-                                   FUN = function(k){
+      Mmat_input = lapply(1:length(va_data_tomodel),
+                          FUN = function(k){
 
-                                     # print(k)
-                                     # print(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich)
-                                     # print(ifelse(country %in% names(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich), country, "other"))
-                                     # return(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich[[country_tomodel]])
+                            # print(k)
+                            # print(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich)
+                            # print(ifelse(country %in% names(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich), country, "other"))
+                            # return(CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich[[country_tomodel]])
 
-                                     CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich[[country_tomodel]]
+                            CCVA_missmat[[age_group]][[names(va_data_tomodel)[k]]]$asDirich[[country_tomodel]]
 
-                                   })
+                          })
       # print(Mmat.asDirich)
-      names(Mmat.asDirich_input) = names(va_data_tomodel)
+      names(Mmat_input) = names(va_data_tomodel)
       # print(Mmat.asDirich)
       # print(CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich[[ifelse(country %in% CCVA_missmat[[age_group]][[names(va_data)[k]]]$asDirich, country, "other")]])
-
-      # print(va_data_tomodel)
-      if(isTRUE(all.equal(max(table(names(va_data_tomodel[[1]]))), 1))&all(names(va_data_tomodel[[1]]) %in% colnames(Mmat.asDirich_input[[1]]))){
-
-        # ## study causes subset of CHAMPS ----
-        # Mmat.asDirich_study = lapply(1:length(va_data_tomodel),
-        #                              FUN = function(k){
-        #
-        #                                tempmat = Mmat.asDirich_input[[k]][names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
-        #                                rownames(tempmat) = colnames(tempmat) = names(va_data_tomodel[[k]])
-        #                                return(tempmat)
-        #
-        #                              })
-        # names(Mmat.asDirich_study) = names(va_data_tomodel)
-
-      }else{
-
-        ## study causes outside CHAMPS ----
-
-        if(is.null(studycause_map)){
-
-          message(paste0("Study causes: ", names(va_data_tomodel[[1]])))
-          message(paste0("CHAMPS causes: ", colnames(CCVA_missmat[[1]][[1]]$asDirich[[1]])))
-          message("Study causes are not a subset of CHAMPS causes.")
-          message("Either map study causes to CHAMPS causes.")
-          message("    For example, 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...).")
-          message("Or specify your own misclassification matrix in 'missmat'.")
-          message("    For example, 'missmat' = list('algo1' = missmat1, 'algo2' = missmat2, ...).")
-          stop("")
-
-        }
-
-        if(!is.character(studycause_map)){
-
-          message("'studycause_map' must be of the format: c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...)}.")
-          stop("")
-
-        }
-
-        if(isFALSE(all(names(va_data_tomodel[[1]]) %in% names(studycause_map)))){
-
-          message(paste0("Match not provided for ", paste0(names(va_data_tomodel[[1]])[which(!(names(va_data_tomodel[[1]]) %in% names(studycause_map)))], collapse = ', ')))
-          stop("")
-
-        }
-
-        # if(verbose){
-        #
-        #   # cat("\n")
-        #   message("Mapping study causes to CHAMPS causes ... ")
-        #
-        # }
-        #
-        # map.cause = data.frame('study' = names(va_data_tomodel[[1]]),
-        #                        'champs' = unname(studycause_map[names(va_data_tomodel[[1]])]))
-        #
-        # eps = 0.001
-        #
-        # # champs cause frequencies to distribute false positives or maintain sensitivity
-        # champs_cause.freq = table(map.cause$champs)
-        # multiplied_champs_cause = names(champs_cause.freq)[champs_cause.freq>1]
-        # unique_champscause = unique(map.cause$champs)
-        #
-        # Mmat.asDirich_study = lapply(1:length(va_data_tomodel),
-        #                                FUN = function(k){
-        #
-        #                                  asDirich_champs_k = Mmat.asDirich_input[[k]][unique_champscause,unique_champscause]
-        #                                  rownames(asDirich_champs_k) = colnames(asDirich_champs_k) = unique_champscause
-        #                                  shapesumDirich_champs_k = rowSums(asDirich_champs_k)
-        #                                  meanDirich_champs_k = asDirich_champs_k/shapesumDirich_champs_k
-        #                                  # print(meanDirich_champs_k)
-        #                                  # print(shapesumDirich_champs_k)
-        #
-        #                                  ## cause matching
-        #                                  # print(map.cause)
-        #                                  Mmat_meanDirich_k = meanDirich_champs_k[map.cause$champs,map.cause$champs]
-        #                                  # print(Mmat_meanDirich_k)
-        #                                  # print(dim(Mmat_meanDirich_k))
-        #                                  # print(map.cause$study)
-        #                                  # print(length(map.cause$study))
-        #                                  # print(rownames(Mmat_meanDirich_k))
-        #                                  # print(colnames(Mmat_meanDirich_k))
-        #                                  # dimnames(Mmat_meanDirich_k) = list(map.cause$study,map.cause$study)
-        #                                  rownames(Mmat_meanDirich_k) = colnames(Mmat_meanDirich_k) = map.cause$study
-        #                                  # print(Mmat_meanDirich_k)
-        #
-        #                                  ## expanding classification rates to study-specific causes
-        #                                  if(length(multiplied_champs_cause)>0){
-        #
-        #                                    for(l in 1:length(multiplied_champs_cause)){
-        #
-        #                                      (id_l = which(map.cause$champs %in% multiplied_champs_cause[l]))
-        #                                      (idothers_l = which(!(map.cause$champs %in% multiplied_champs_cause[l])))
-        #
-        #                                      tempmat = matrix(data = eps/(champs_cause.freq[multiplied_champs_cause[l]] - 1),
-        #                                                       nrow = length(id_l), ncol = length(id_l))
-        #                                      diag(tempmat) = 1 - eps
-        #                                      Mmat_meanDirich_k[id_l, id_l] = tempmat*Mmat_meanDirich_k[id_l, id_l]
-        #
-        #                                      Mmat_meanDirich_k[idothers_l, id_l] =
-        #                                        Mmat_meanDirich_k[idothers_l, id_l]/champs_cause.freq[multiplied_champs_cause[l]]
-        #
-        #                                    }
-        #
-        #                                  }
-        #
-        #                                  ## misclassification prior to use
-        #
-        #                                  ## misclassification prior to use
-        #                                  Mmat.asDirich_study_k = shapesumDirich_champs_k[map.cause$champs]*Mmat_meanDirich_k
-        #                                  rownames(Mmat.asDirich_study_k) = colnames(Mmat.asDirich_study_k) = map.cause$study
-        #
-        #                                  Mmat.asDirich_study_k
-        #
-        #                                })
-        # names(Mmat.asDirich_study) = names(va_data_tomodel)
-        #
-        # if(verbose){
-        #
-        #   # cat("\n")
-        #   message("Mapping study causes to CHAMPS causes ... Done.")
-        #
-        # }
-
-      }
 
     }else{
 
       ### user provided ----
+      if(verbose){
+
+        message(paste0("* Using the user-specified misclassification matrix for calibration"))
+        message("")
+
+      }
 
       # hard checks
       if(!is.list(missmat)){
 
-        message("'missmat' must be a named list like 'va_data', providing algorithm-specific prior for misclassification matrices.")
+        message("'missmat' must be a named list like 'va_data'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
         stop("")
 
-      }else if(is.null(names(missmat))||isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
+      }else if(is.null(names(missmat))){
 
-        message("The list 'missmat' must have the same names as 'va_data', representing the algorithms.")
+        message("'missmat' must be a named list like 'va_data'. The component names indicate CCVA algorithms, and they must be identical to the component names provided in 'va_data'.")
+        message("See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
+        stop("")
+
+      }else if(isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
+
+        message("'missmat' must be a named list like 'va_data' with component names indicating CCVA algorithms. The algorithm names provided in 'missmat' and 'va_data' must be identical.")
         stop("")
 
       }else{
 
-        Mmat = missmat[names(va_data_tomodel)]
+        Mmat = missmat[names(va_data_tomodel)]  # ordering missmat and va_data_tomodel according to the algorithms in the same way
 
         for(k in 1:length(Mmat)){
 
@@ -874,7 +808,7 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
           if(sum(nonpositive.entries)>0){
 
             message(paste0("Row index in misclassification matrix: ", paste0(which(nonpositive.entries), collapse = ", "), "."))
-            message(paste0("The above rows in the prior misclassification matrix provided for ", names(va_data_tomodel)[k], " algorithm are not Dirichlet"))
+            message(paste0("The above rows in the prior misclassification matrix provided for ", names(va_data_tomodel)[k], " algorithm are not Dirichlet scale parameters."))
             message("Each row of the matrix must be strictly positive.")
             stop("")
 
@@ -887,9 +821,58 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
         }
 
-        Mmat.asDirich_input = Mmat
+        Mmat_input = Mmat
 
       }
+
+    }
+
+    if(all(names(va_data_tomodel[[1]]) %in% colnames(Mmat_input[[1]]))){
+
+      ## study causes subset of CHAMPS ----
+      Mmat_temp = lapply(1:length(va_data_tomodel),
+                         FUN = function(k){
+
+                           tempmat = Mmat_input[[k]][names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
+                           rownames(tempmat) = colnames(tempmat) = names(va_data_tomodel[[k]])
+                           return(tempmat)
+
+                         })
+      names(Mmat_temp) = names(va_data_tomodel)
+      Mmat_input = Mmat_temp
+
+    }else{
+
+      ## study causes outside CHAMPS ----
+
+      if(is.null(studycause_map)){
+
+        message(paste0("Study causes: ", names(va_data_tomodel[[1]])))
+        message(paste0("CHAMPS causes: ", colnames(CCVA_missmat[[1]][[1]]$postmean[[1]])))
+        message("Study causes are not a subset of CHAMPS causes.")
+        message("")
+        message("Either map study causes to CHAMPS causes. For this specify 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...).")
+        message("")
+        message("Or, specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
+        stop("")
+
+      }
+
+      if(!is.character(studycause_map)){
+
+        message("'studycause_map' must be a named character vector and should provided as 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...)")
+        stop("")
+
+      }
+
+      if(isFALSE(all(names(va_data_tomodel[[1]]) %in% names(studycause_map)))){
+
+        message(paste0("Match not provided for ", paste0(names(va_data_tomodel[[1]])[which(!(names(va_data_tomodel[[1]]) %in% names(studycause_map)))], collapse = ', ')))
+        stop("")
+
+      }
+
+      studycause_map = studycause_map[names(va_data_tomodel[[1]])]
 
     }
 
@@ -899,30 +882,39 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
     if(is.null(missmat)){
 
-      stop("Need to provide samples of misclassification matrix for 'missmat_type'='samples'.")
+      stop("Provide samples of misclassification matrix.")
 
     }else{
 
       # hard checks
       if(!is.list(missmat)){
 
-        message("'missmat' must be a named list like 'va_data', providing algorithm-specific misclassification matrix samples.")
+        message("'missmat' must be a named list like 'va_data'. See the documentation for more details on 'missmat' for missmat_type=='samples'.")
         stop("")
 
       }else if(is.null(names(missmat))){
 
-        stop("The list 'missmat' must have identical names as 'va_data' indicating algorithms.")
+        message("'missmat' must be a named list like 'va_data'. The component names indicate CCVA algorithms, and they must be identical to the component names provided in 'va_data'.")
+        message("See the documentation for more details on 'missmat' for missmat_type=='samples'.")
+        stop("")
 
-      }else if(is.null(names(missmat))||isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
+      }else if(isFALSE(all.equal(sort(names(missmat)), sort(names(va_data_tomodel))))){
 
-        message("The list 'missmat' must have the same names as 'va_data', representing the algorithms.")
+        message("'missmat' must be a named list like 'va_data' with component names indicating CCVA algorithms. The algorithm names provided in 'missmat' and 'va_data' must be identical.")
         stop("")
 
       }else{
 
+        if(verbose){
+
+          message(paste0("* Using the user-specified misclassification matrix for calibration"))
+          message("")
+
+        }
+
         Mmat = missmat[names(va_data_tomodel)]
 
-        Mmat.asDirich_input = va_data_tomodel
+        Mmat_input = va_data_tomodel
         for(k in 1:length(Mmat)){
 
           if(!is.array(Mmat[[k]])){
@@ -936,20 +928,20 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
           }
 
-          if(is.null(dimnames(Mmat[[k]])[[2]])) stop(paste0("Misclassification matrix samples for ", names(Mmat)[k], " algorithm must have causes as row names."))
+          if(is.null(dimnames(Mmat[[k]])[[2]])) stop(paste0("Each misclassification matrix sample for ", names(Mmat)[k], " algorithm must have causes as row names."))
 
-          if(is.null(dimnames(Mmat[[k]])[[3]])) stop(paste0("Misclassification matrix samples for ", names(Mmat)[k], " algorithm must have causes as column names."))
+          if(is.null(dimnames(Mmat[[k]])[[3]])) stop(paste0("Each misclassification matrix sample for ", names(Mmat)[k], " algorithm must have causes as column names."))
 
           if(isFALSE(all.equal(dimnames(Mmat[[k]])[[2]], dimnames(Mmat[[k]])[[3]]))){
 
             message(paste0("Row names: ", paste0(dimnames(Mmat[[k]])[[2]], collapse = ", ")))
             message(paste0("Column names: ", paste0(dimnames(Mmat[[k]])[[3]], collapse = ", ")))
-            message(paste0("Causes specified in rows and columns of misclassification matrix samples for ", names(Mmat)[k], " algorithm do not match."))
+            message(paste0("Causes specified in rows and columns of misclassification matrix samples for ", names(Mmat)[k], " algorithm must be identical."))
             stop("")
 
           }
 
-          Mmat[[k]] = Mmat[[k]][,names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
+          # Mmat[[k]] = Mmat[[k]][,names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
 
           nonsimplex.entries = apply(Mmat[[k]], 1:2,
                                      FUN = function(v){
@@ -970,39 +962,88 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
           }
 
-          if(isFALSE(all.equal(dimnames(Mmat[[k]])[[2]], names(va_data_tomodel[[k]])))){
-
-            message(paste0("Causes in misclassification samples: ", paste0(dimnames(Mmat[[k]])[[2]], collapse = ", ")))
-            message(paste0("Causes in 'va_data': ", paste0(names(va_data_tomodel[[k]]), collapse = ", ")))
-            message(paste0("Causes specified in misclassification matrix samples and 'va_data' for ", names(Mmat)[k], " algorithm do not match."))
-            stop("")
-
-          }
+          # if(isFALSE(all.equal(dimnames(Mmat[[k]])[[2]], names(va_data_tomodel[[k]])))){
+          #
+          #   message(paste0("Causes in misclassification samples: ", paste0(dimnames(Mmat[[k]])[[2]], collapse = ", ")))
+          #   message(paste0("Causes in 'va_data': ", paste0(names(va_data_tomodel[[k]]), collapse = ", ")))
+          #   message(paste0("Causes specified in misclassification matrix samples and 'va_data' for ", names(Mmat)[k], " algorithm do not match."))
+          #   stop("")
+          #
+          # }
 
           # posterior mean
           Mmat.mean = apply(Mmat[[k]], 2:3, mean)
 
-          Mmat.asDirich_input[[k]] = do.call("rbind",
-                                               lapply(1:dim(Mmat[[k]])[2],
-                                                      FUN = function(i){
+          Mmat_input[[k]] = do.call("rbind",
+                                    lapply(1:dim(Mmat[[k]])[2],
+                                           FUN = function(i){
 
-                                                        mle.out = nlminb(start = 1,
-                                                                         lower = 0,
-                                                                         upper = Inf,
-                                                                         objective = function(lambda_mmat){
+                                             mle.out = nlminb(start = 1,
+                                                              lower = 0,
+                                                              upper = Inf,
+                                                              objective = function(lambda_mmat){
 
-                                                                           -sum(LaplacesDemon::ddirichlet(x = (Mmat[[k]])[,i,],
-                                                                                                          alpha = dim(Mmat[[k]])[2]*lambda_mmat*Mmat.mean[i,],
-                                                                                                          log = T))
+                                                                -sum(LaplacesDemon::ddirichlet(x = (Mmat[[k]])[,i,],
+                                                                                               alpha = dim(Mmat[[k]])[2]*lambda_mmat*Mmat.mean[i,],
+                                                                                               log = T))
 
-                                                                         })
+                                                              })
 
-                                                        dim(Mmat[[k]])[2]*mle.out$par*Mmat.mean[i,]
+                                             dim(Mmat[[k]])[2]*mle.out$par*Mmat.mean[i,]
 
-                                                      }))
-          rownames(Mmat.asDirich_input[[k]]) = colnames(Mmat.asDirich_input[[k]]) = colnames(Mmat.mean)
+                                           }))
+          rownames(Mmat_input[[k]]) = colnames(Mmat_input[[k]]) = colnames(Mmat.mean)
 
         }
+
+      }
+
+      if(all(names(va_data_tomodel[[1]]) %in% colnames(Mmat_input[[1]]))){
+
+        ## study causes subset of CHAMPS ----
+        Mmat_temp = lapply(1:length(va_data_tomodel),
+                           FUN = function(k){
+
+                             tempmat = Mmat_input[[k]][names(va_data_tomodel[[k]]),names(va_data_tomodel[[k]])]
+                             rownames(tempmat) = colnames(tempmat) = names(va_data_tomodel[[k]])
+                             return(tempmat)
+
+                           })
+        names(Mmat_temp) = names(va_data_tomodel)
+        Mmat_input = Mmat_temp
+
+      }else{
+
+        ## study causes outside CHAMPS ----
+
+        if(is.null(studycause_map)){
+
+          message(paste0("Study causes: ", names(va_data_tomodel[[1]])))
+          message(paste0("CHAMPS causes: ", colnames(CCVA_missmat[[1]][[1]]$postmean[[1]])))
+          message("Study causes are not a subset of CHAMPS causes.")
+          message("")
+          message("Either map study causes to CHAMPS causes. For this specify 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...).")
+          message("")
+          message("Or, specify your own misclassification matrix in 'missmat'. See the documentation for more details on 'missmat' for missmat_type=='fixed'.")
+          stop("")
+
+        }
+
+        if(!is.character(studycause_map)){
+
+          message("'studycause_map' must be a named character vector and should provided as 'studycause_map' = c('study_cause1' = 'pneumonia', 'study_cause2' = 'ipre', 'study_cause3' = 'other', ...)")
+          stop("")
+
+        }
+
+        if(isFALSE(all(names(va_data_tomodel[[1]]) %in% names(studycause_map)))){
+
+          message(paste0("Match not provided for ", paste0(names(va_data_tomodel[[1]])[which(!(names(va_data_tomodel[[1]]) %in% names(studycause_map)))], collapse = ', ')))
+          stop("")
+
+        }
+
+        studycause_map = studycause_map[names(va_data_tomodel[[1]])]
 
       }
 
@@ -1021,78 +1062,185 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
                         })
     names(donotcalib) = names(va_data_tomodel)
+    donotcalib_study = donotcalib
 
   }else{
 
     if(!is.list(donotcalib)){
 
-      stop("'donotcalib' must be a named list like 'va_data', indicating algorithm-specific causes that will not be calibrated.")
+      stop("'donotcalib' must be a named list like 'va_data' where the component names indicate CCVA algorithms. It indicates algorithm-specific causes that will not be calibrated.")
 
-    }else if(is.null(names(donotcalib))||isFALSE(all.equal(names(donotcalib), names(va_data_tomodel)))){
+    }else if(is.null(names(donotcalib))||isFALSE(all.equal(sort(names(donotcalib)), sort(names(va_data_tomodel))))){
 
-      stop("The list 'donotcalib' must have the same names as 'va_data', representing the algorithms.")
+      stop("'donotcalib' is a named list like 'va_data' where component names indicate CCVA algorithms. The names must match with the names provided in 'va_data'.")
 
     }else{
 
-      for(k in 1:length(va_data_tomodel)){
+      donotcalib = donotcalib[names(va_data_tomodel)]
 
-        if((!is.null(donotcalib[[k]]))&(!all(donotcalib[[k]] %in% names(va_data_tomodel[[k]])))){
+      donotcalib_study = lapply(1:length(va_data_tomodel),
+                                FUN = function(k){
 
-          message(paste0(donotcalib[[k]][!(donotcalib[[k]] %in% names(va_data_tomodel[[k]]))], collapse = ', '))
-          message(paste0("The above causes listed in 'donotcalib' for ", names(va_data_tomodel)[k], " algorithm are not present in its 'va_data'."))
-          stop("")
+                                  if(is.null(donotcalib[[k]])){
 
-        }
+                                    return(donotcalib[[k]])
 
-      }
+                                  }else{
+
+                                    if((!all(donotcalib[[k]] %in% names(va_data_tomodel[[k]])))&(!all(donotcalib[[k]] %in% unique(studycause_map)))){
+
+                                      message(paste0("ALL causes provided in 'donotcalib' for ", names(va_data_tomodel)[k], " algorithm must either be observed in 'va_data', or they must be a subset of CHAMPS broad causes if using stored misclassification estimates in 'CCVA_missmat'."))
+                                      message("")
+                                      message(paste0("Causes not observed in 'va_data': ", paste0(donotcalib[[k]][!(donotcalib[[k]] %in% names(va_data_tomodel[[k]]))], collapse = ', ')))
+                                      message(paste0("Causes not CHAMPS broad causes: ", paste0(donotcalib[[k]][!(donotcalib[[k]] %in% unique(studycause_map))], collapse = ', ')))
+                                      stop("")
+
+                                    }else{
+
+                                      if(all(donotcalib[[k]] %in% names(va_data_tomodel[[k]]))){
+
+                                        return(donotcalib[[k]])
+
+                                      }else if(all(donotcalib[[k]] %in% unique(studycause_map))){
+
+                                        return(names(studycause_map)[studycause_map %in% donotcalib[[k]]])
+
+                                      }
+
+                                    }
+
+                                  }
+
+                                })
+      names(donotcalib_study) = names(va_data_tomodel)
 
     }
 
   }
 
+  # update input list
+  # print(input_vacalib)
+  input_vacalib.now = as.list(environment())
+  # print(input_vacalib.now)
+  input_vacalib = input_vacalib.now[names(input_vacalib)]
+  # print(input_vacalib)
 
 
   # run calibration ----
-  if(verbose){
-
-    # cat("\n")
-    message("Calibrating ...")
-
-  }
+  # if(verbose){
+  #
+  #   # cat("\n")
+  #   message("Calibrating ...")
+  #
+  # }
 
   if(missmat_type %in% c('prior', 'samples')){
 
     modular_vacalib_output = modular_vacalib_prior(va_unlabeled = va_data_tomodel,
-                                                   Mmat_calib = Mmat.asDirich_input, studycause_map = studycause_map,
-                                                   donotcalib = donotcalib,
+                                                   Mmat_calib = Mmat_input, studycause_map = studycause_map,
+                                                   donotcalib = donotcalib_study,
                                                    donotcalib_type = donotcalib_type, nocalib.threshold = nocalib.threshold,
                                                    path_correction = path_correction, ensemble = ensemble,
                                                    # shrink_towards = shrink_towards,
                                                    pshrink_strength = pshrink_strength,
                                                    nMCMC = nMCMC, nBurn = nBurn, nThin = nThin,
                                                    nChain = nChain, nCore = nCore,
-                                                   adapt_delta_stan = adapt_delta_stan, refresh.stan = refresh.stan,
-                                                   seed = seed, verbose = verbose, plot_it = plot_it)
+                                                   adapt_delta_stan = adapt_delta_stan, refresh_stan = refresh_stan,
+                                                   seed = seed, verbose = verbose,
+                                                   input_vacalib = input_vacalib)
 
   }else if(missmat_type %in% c('fixed')){
 
     modular_vacalib_output = modular_vacalib_fixed(va_unlabeled = va_data_tomodel,
-                                                   Mmat_calib = Mmat.fixed_input, studycause_map = studycause_map,
-                                                   donotcalib = donotcalib,
+                                                   Mmat_calib = Mmat_input, studycause_map = studycause_map,
+                                                   donotcalib = donotcalib_study,
                                                    donotcalib_type = donotcalib_type, nocalib.threshold = nocalib.threshold,
                                                    path_correction = path_correction, ensemble = ensemble,
                                                    # shrink_towards = shrink_towards,
                                                    pshrink_strength = pshrink_strength,
                                                    nMCMC = nMCMC, nBurn = nBurn, nThin = nThin,
                                                    nChain = nChain, nCore = nCore,
-                                                   adapt_delta_stan = adapt_delta_stan, refresh.stan = refresh.stan,
-                                                   seed = seed, verbose = verbose, plot_it = plot_it)
+                                                   adapt_delta_stan = adapt_delta_stan, refresh_stan = refresh_stan,
+                                                   seed = seed, verbose = verbose,
+                                                   input_vacalib = input_vacalib)
 
   }
 
   if(verbose){
 
-    message("Done.")
+    message("* VA-Calibration complete")
+    message("")
+
+
+    # print output ----
+    cat("\n")
+    message("========================")
+    message("Summary:")
+    message("========================")
+    if(sum(modular_vacalib_output$donotcalib_tomodel)>0){
+
+      message("* Causes not calibrated:")
+
+      for(k in 1:nrow(modular_vacalib_output$donotcalib_tomodel)){
+
+        if(sum(modular_vacalib_output$donotcalib_tomodel[k,])>0){message(paste0("     ", rownames(modular_vacalib_output$donotcalib_tomodel)[k], ": ", paste0((colnames(modular_vacalib_output$donotcalib_tomodel))[modular_vacalib_output$donotcalib_tomodel[k,]], collapse = ', ')))}
+
+      }
+
+    }
+
+    cat("\n")
+    message("* Cause-specific mortality fractions (in %):")
+    print(knitr::kable(modular_vacalib_output$puncalib_percentage,
+                       # format = "markdown",
+                       caption = "Uncalibrated estimate"))
+    print(knitr::kable(modular_vacalib_output$pcalib_postmean_percentage,
+                       # format = "markdown",
+                       caption = "Calibrated point estimate"))
+    # message(print(knitr::kable(round(100*pcalib_postmean), format = "markdown",
+    #                            caption = "Calibrated point estimate of cause-specific mortality fractions (in %)")))
+    # message("")
+
+    if(!modular_vacalib_output$input$ensemble){
+
+      cat("\n")
+      message("* Number of deaths:")
+      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_uncalib,
+                                    "Total" = rowSums(modular_vacalib_output$va_deaths_uncalib)),
+                         # format = "markdown",
+                         caption = "Observed"))
+      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_algo,
+                                    "Total" = rowSums(modular_vacalib_output$va_deaths_calib_algo)),
+                         # format = "markdown",
+                         caption = "Calibrated point estimate"))
+      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
+      #                            caption = "Calibrated point estimate of death counts")))
+      message("")
+
+    }else{
+
+      cat("\n")
+      message("* Number of deaths:")
+      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_uncalib,
+                                    "Total" = rowSums(modular_vacalib_output$va_deaths_uncalib)),
+                         # format = "markdown",
+                         caption = "Observed"))
+      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_algo,
+                                    "Total" = rowSums(modular_vacalib_output$va_deaths_calib_algo)),
+                         # format = "markdown",
+                         caption = "Point estimate from algorithm-specific calibration"))
+      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_ensemble,
+                                    "Total" = rowSums(modular_vacalib_output$va_deaths_calib_ensemble)),
+                         # format = "markdown",
+                         caption = "Point estimate from ensemble calibration"))
+
+      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
+      #                            caption = "Point estimate of death counts (Algorithm-specific calibration)")))
+      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_ensemble, format = "markdown",
+      #                            caption = "Point estimate of death counts (Ensemble calibration)")))
+      message("")
+
+    }
 
   }
 
