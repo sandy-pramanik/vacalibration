@@ -1,6 +1,6 @@
 Package: vacalibration
 Title: Calibration of Computer-Coded Verbal Autopsy Algorithm
-Version: 2.2
+Version: 2.3
 Authors@R: c(person("Sandipan", "Pramanik", role = c("aut", "cre"),
                     email = "sandy.pramanik@gmail.com",
                     comment = c(ORCID = "0000-0002-7196-155X")),
@@ -17,24 +17,14 @@ Description: Calibrates population-level cause-specific mortality fractions (CSM
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
-Imports:
-    rstan,
-    openVA,
-    parallel,
-    ggplot2,
-    patchwork,
-    reshape2,
-    LaplacesDemon,
-    MASS
+Imports: rstan (>= 2.26), openVA, parallel, ggplot2, patchwork, reshape2, LaplacesDemon, MASS
 Config/testthat/edition: 3
 Config/Needs/compile: yes
 Depends: 
     R (>= 3.5)
 LazyData: true
-Suggests: 
-    knitr,
-    rmarkdown,
+Suggests: knitr, rmarkdown, testthat (>= 3.1.5)
 VignetteBuilder: knitr
 URL: https://github.com/sandy-pramanik/vacalibration
 BugReports: https://github.com/sandy-pramanik/vacalibration/issues
+Config/roxygen2/version: 8.0.0

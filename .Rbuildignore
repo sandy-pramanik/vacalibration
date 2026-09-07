@@ -5,3 +5,5 @@
 ^Meta$
 ^README\.Rmd$
 ^LICENSE\.md$
+^inst/stan/.*\.rds$
+(^|/)\.DS_Store$

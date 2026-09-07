@@ -3,10 +3,10 @@ data {
 
   int<lower=2> nCause;
   int<lower=1> nAlgo;
-  int<lower=0> aj[nAlgo,nCause];
+  array[nAlgo,nCause] int<lower=0> aj;
 
   simplex[nCause] p0;
-  simplex[nCause] Mmat_bysimplex[nAlgo,nCause];
+  array[nAlgo,nCause] simplex[nCause] Mmat_bysimplex;
   real<lower=0> pss;
   real<lower=0,upper=1> lambda;
   matrix[nCause,nCause] Imat;
@@ -21,7 +21,7 @@ parameters {
 
 transformed parameters {
 
-  matrix[nCause,nCause] Mmat[nAlgo];
+  array[nAlgo] matrix[nCause,nCause] Mmat;
 
   for(k in 1:nAlgo){
 
