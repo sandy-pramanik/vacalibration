@@ -227,14 +227,16 @@ modular_vacalib_fixed <- function(va_unlabeled,
     # learn more causes not to calibrate
     if(donotcalib_type=="learn"){
 
+      # print(Mmat_calib_study[[k]])
       donotcalib_study_learn_k = apply(Mmat_calib_study[[k]], 2,
                                        FUN = function(v){
 
                                          # mean(abs(v - mean(v)))
                                          diff(range(v))<=nocalib.threshold
 
-                                       })
-      donotcalib_tomodel_asmat[k,] = (donotcalib_study_asmat[k,]|donotcalib_study_learn_k)
+                                       }) # identifying columns (VA causes) with similar classification rates
+      donotcalib_study_learn_k = donotcalib_study_learn_k|(puncalib[k,]<0.01)|(puncalib[k,]>0.99)
+      donotcalib_tomodel_asmat[k,] = donotcalib_study_asmat[k,]|donotcalib_study_learn_k
 
     }
 

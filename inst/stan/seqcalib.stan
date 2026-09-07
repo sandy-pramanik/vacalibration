@@ -3,13 +3,13 @@ data {
 
   int<lower=2> nCause;
   int<lower=1> nAlgo;
-  int<lower=0> aj[nAlgo,nCause];
-  int<lower=2> nTocalib[nAlgo];
-  int<lower=1,upper=nCause> idtocalib[sum(nTocalib)];
-  int<lower=0,upper=(nAlgo*nCause)> nCumtocalib[nAlgo+1];
+  array[nAlgo,nCause] int<lower=0> aj;
+  array[nAlgo] int<lower=2> nTocalib;
+  array[sum(nTocalib)] int<lower=1,upper=nCause> idtocalib;
+  array[nAlgo+1] int<lower=0,upper=(nAlgo*nCause)> nCumtocalib;
 
   simplex[nCause] p0;
-  vector<lower=0>[nCause] Mmatprior_asDirich[nAlgo,nCause];
+  array[nAlgo,nCause] vector<lower=0>[nCause] Mmatprior_asDirich;
   real<lower=0> pss;
   real<lower=0,upper=1> lambda;
   matrix[nCause,nCause] Imat;
@@ -18,14 +18,14 @@ data {
 
 parameters {
 
-  simplex[nCause] Mmat_bysimplex[nAlgo,nCause];
+  array[nAlgo,nCause] simplex[nCause] Mmat_bysimplex;
   simplex[nCause] p_calib;
 
 }
 
 transformed parameters {
 
-  matrix[nCause,nCause] Mmat[nAlgo];
+  array[nAlgo] matrix[nCause,nCause] Mmat;
 
   for(k in 1:nAlgo){
 

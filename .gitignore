@@ -7,3 +7,8 @@
 inst/doc
 /doc/
 /Meta/
+inst/stan/*.rds
+*.tar.gz
+*.Rcheck/
+*.tar.gz
+*.Rcheck/

@@ -109,7 +109,11 @@ For a general purpose of calibrating categorical classifiers, causes can be inte
 
 For \code{donotcalib_type="fixed"}, only the causes specified in \code{"donotcalib"} are not calibrated.
 
-For \code{donotcalib_type="learn"}, it learns additional causes from misclassification matrix in \code{"missmat"} that cannot be calibrated.
+For \code{donotcalib_type="learn"}, it learns additional causes that cannot be calibrated according to the following two rules:
+\enumerate{
+\item From misclassification matrix in \code{"missmat"} it identifies columns (VA causes) for which classification rates do not vary enough (less than \code{nocalib.threshold}).
+\item From input \code{va_data} it identifies VA causes for which the uncalibrated estimates are <0.01 or >0.99.
+}
 
 When misclassification rates for a VA cause do not change across CHAMPS causes, the calibration equation becomes underdetermined (see the footnote on pg. 1227 in \href{https://projecteuclid.org/journals/annals-of-applied-statistics/volume-19/issue-2/Modeling-structure-and-country-specific-heterogeneity-in-misclassification-matrices-of/10.1214/24-AOAS2006.full}{Pramanik et al. (2025)}). When \code{donotcalib_type="learn"}, it screens VA causes that do not vary beyond \code{nocalib.threshold}. These causes are added to the \code{donotcalib} list.
 
