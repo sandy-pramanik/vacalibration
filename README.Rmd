@@ -42,7 +42,7 @@ library(vacalibration) # load
 
 Install from GitHub:
 ```r
-devtools::install_github("sandy-pramanik/vacalibration")  # make sure "devtools" is installed
+pak::pak("sandy-pramanik/vacalibration")  # make sure "pak" is installed
 library(vacalibration) # load
 ```
 
