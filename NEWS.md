@@ -1,3 +1,12 @@
+# vacalibration 2.3.1
+
+* `cause_map()` now tests input class with `any(class(df) %in% ...)` and does
+  so before inspecting the number of columns. The previous check could raise
+  "the condition has length > 1" for inputs carrying more than one class,
+  such as a tibble of `getIndivProb()` output.
+* Columns named `cause` or `cause1` are standardised to `cause`. Output is
+  unchanged for all algorithms and age groups.
+  
 # vacalibration 2.3
 
 ## Bug fixes

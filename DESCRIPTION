@@ -1,6 +1,6 @@
 Package: vacalibration
 Title: Calibration of Computer-Coded Verbal Autopsy Algorithm
-Version: 2.3
+Version: 2.3.1
 Authors@R: c(person("Sandipan", "Pramanik", role = c("aut", "cre"),
                     email = "sandy.pramanik@gmail.com",
                     comment = c(ORCID = "0000-0002-7196-155X")),
