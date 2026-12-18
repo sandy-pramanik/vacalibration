@@ -4,7 +4,6 @@
 # vacalibration
 
 <!-- badges: start -->
-
 <!-- badges: end -->
 
 Given VA-only data for an age group, algorithm, and country, the package
@@ -38,10 +37,14 @@ Gilbert](https://scholar.google.com/citations?user=qu4Q1IEAAAAJ&hl=en),
 
 ## Funding Acknowledgement
 
-This work is supported by the Eunice Kennedy Shriver National Institute
-of Child Health and Human Development K99 NIH Pathway to Independence Award
-(1K99HD114884-01A1), the Bill and Melinda Gates Foundation (INV-034842),
-and the Johns Hopkins Data Science and AI Institute.
+This work is supported by:
+
+- Eunice Kennedy Shriver National Institute Of Child Health & Human
+  Development of the National Institutes of Health Award K99HD114884
+- Bill and Melinda Gates Foundation (BMGF) grants INV-034842 and
+  INV-070577
+- The 2024 Johns Hopkins Data Science and AI Institute Demonstration
+  Projects Award
 
 ## Installation
 
@@ -52,7 +55,8 @@ install.packages("vacalibration")
 library(vacalibration) # load
 ```
 
-Install from GitHub:
+Install from GitHub (the development version, which may be newer than
+the CRAN release):
 
 ``` r
 pak::pak("sandy-pramanik/vacalibration")  # make sure "pak" is installed
@@ -61,20 +65,29 @@ library(vacalibration) # load
 
 ## Input Data
 
-`vacalibration()` takes VA-only data through `va_data`, a named list with one component per algorithm (`"eava"`, `"insilicova"`, `"interva"`). Each component can be
+`vacalibration()` takes VA-only data through `va_data`, a named list
+with one component per algorithm (`"eava"`, `"insilicova"`,
+`"interva"`). Each component can be
 
-* **cause-level data**: the cause assigned to each death, as a data frame with columns `ID` and `cause` (or `cause1`) from `codEAVA()` in EAVA or `getTopCOD()` in openVA, as the matrix returned by `cause_map()`, or as a character vector with one cause per death; or
-* **summary-level data**: a named vector of death counts by cause. Counts by causes other than the CHAMPS broad causes (for example, the fine causes output by a CCVA algorithm, or study-specific causes) are mapped with `studycause_map` (see below).
+- **cause-level data**: the cause assigned to each death, as a data
+  frame with columns `ID` and `cause` (or `cause1`) from `codEAVA()` in
+  EAVA or `getTopCOD()` in openVA, as the matrix returned by
+  `cause_map()`, or as a character vector with one cause per death; or
+- **summary-level data**: a named vector of death counts by cause.
+  Counts by causes other than the CHAMPS broad causes (for example, the
+  fine causes output by a CCVA algorithm, or study-specific causes) are
+  mapped with `studycause_map` (see below).
 
 For example, a character vector of causes can be calibrated directly:
 
-```r
+``` r
 eava_causes = comsamoz_CCVAoutput$neonate$eava$cause  # one cause per death
 vacalib_chr = vacalibration(va_data = list("eava" = eava_causes),
                             age_group = "neonate", country = "Mozambique")
 ```
 
-Deaths with a missing, `"Unspecified"` or `"Undetermined"` cause are dropped.
+Deaths with a missing, `"Unspecified"` or `"Undetermined"` cause are
+dropped.
 
 [Back to top](#top)
 
@@ -128,8 +141,8 @@ and pass them to `vacalibration()`.
 
 ### Ensemble Calibration
 
-To perform ensemble calibration, provide a list algorithm-specific CCVA
-outputs. This performs both algorithm-specific calibration and an
+To perform ensemble calibration, provide a list of algorithm-specific
+CCVA outputs. This performs both algorithm-specific calibration and an
 ensemble calibration. Set `ensemble = FALSE` to turn off ensemble
 calibration.
 
@@ -186,23 +199,23 @@ plot_vacalib(vacalib_fit = vacalib_eava, toplot = "both")  # both (default)
 This can be similarly used for InSilicoVA, InterVA, and ensemble
 VA-Calibration. When `missmat_type="fixed"`, it plots the fixed
 misclassification matrix used in calibration, whereas when
-`missmat_type` equals `"prior"` or `"samples"`, it the average
+`missmat_type` equals `"prior"` or `"samples"`, the average
 misclassification matrix is plotted.
 
 [Back to top](#top)
 
 ## VA-Calibration for Causes Outside CHAMPS Broad Causes
 
-As discussed in [CCVA Misclassification Matrices](#sec-CCVA_missmat),
-the matrices in `CCVA_missmat` are available for CHAMPS broad causes. In
-cases where the causes in `va_data` are not a subset of the CHAMPS broad
-causes, a cause-mapping step is required. One such application is the
-[CA CODE](https://childmortality.org/about) project, which compiles
-VA-based death counts across multiple countries. For example, a study in
-Bangladesh analyzed 302 neonatal deaths using EAVA, and reported 82
-deaths due to *Intrapartum*, 17 due to *Congenital*, 6 due to
-*Diarrhoeal*, 33 due to *LRI*, 108 due to *Sepsis*, 35 due to *Preterm*,
-14 due to *Tetanus*, and 7 due to *Other*.
+The misclassification matrices in `CCVA_missmat` are available for the
+CHAMPS broad causes. In cases where the causes in `va_data` are not a
+subset of the CHAMPS broad causes, a cause-mapping step is required. One
+such application is the [CA CODE](https://childmortality.org/about)
+project, which compiles VA-based death counts across multiple countries.
+For example, a study in Bangladesh analyzed 302 neonatal deaths using
+EAVA, and reported 82 deaths due to *Intrapartum*, 17 due to
+*Congenital*, 6 due to *Diarrhoeal*, 33 due to *LRI*, 108 due to
+*Sepsis*, 35 due to *Preterm*, 14 due to *Tetanus*, and 7 due to
+*Other*.
 
 In such cases, `vacalibration()` requires specifying `studycause_map`, a
 mapping from the study causes to the CHAMPS broad causes. For this
@@ -220,8 +233,6 @@ to align with the study causes, enabling VA-Calibration. This can then
 be implemented as:
 
 ``` r
-
-
 vacalib_cacode = vacalibration(va_data = list("eava" = c("Intrapartum" = 82, "Congenital" = 17,
                                                          "Diarrhoeal" = 6, "LRI" = 33,
                                                          "Sepsis" = 108, "Preterm" = 35, 
@@ -242,5 +253,13 @@ vacalib_cacode$va_deaths_calib_algo[1,]  # calibrated
 This is required only when using the misclassification matrices from
 `CCVA_missmat`. If `missmat` includes user-specified matrices, then
 `age_group`, `country`, and `studycause_map` are not required.
+
+[Back to top](#top)
+
+## Citation
+
+To cite the package and the workflow paper, run
+`citation("vacalibration")` in R. The workflow is described in [Pramanik
+et al. (2026)](https://arxiv.org/abs/2603.21216).
 
 [Back to top](#top)
