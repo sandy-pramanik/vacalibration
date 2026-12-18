@@ -7,3 +7,5 @@
 ^LICENSE\.md$
 ^inst/stan/.*\.rds$
 (^|/)\.DS_Store$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

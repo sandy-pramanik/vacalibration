@@ -40,9 +40,10 @@ Misclassification matrix estimates in \code{CCVA_missmat} are only available for
 
 VA data provided for each algorithm (\code{algo1_output}, \code{algo2_output}, ...) can be either
 \enumerate{
-\item outputs of CCVA algorithms (output from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA), or
-\item individual broad cause of deaths (output from \code{cause_map}), or
-\item a vector of cause-specific death counts.
+\item individual-level outputs of CCVA algorithms: a data frame with columns \code{ID} and \code{cause} (or \code{cause1}), as returned by \code{codEAVA()} in \code{EAVA} for EAVA, and by \code{getTopCOD()} in \code{openVA} for InSilicoVA and InterVA, or
+\item individual broad causes of death (the matrix returned by \code{cause_map()}), or
+\item a named vector of death counts by cause. The causes can be the broad causes in \code{CCVA_missmat}, or the fine causes output by a CCVA algorithm or study-specific causes, which are then mapped through \code{studycause_map}, or
+\item a character vector (or factor) of individual-level causes, one per death, such as \code{c("Birth asphyxia", "Neonatal sepsis", "Prematurity")}. If \code{studycause_map} is provided and covers every cause, the causes are tabulated into death counts and mapped through \code{studycause_map}. Otherwise, they are mapped to broad causes with \code{cause_map()}, which requires \code{age_group} and causes it recognizes (for example, the cause labels returned by EAVA, InSilicoVA and InterVA). Missing causes (\code{NA} or \code{""}) are dropped. The vectors can differ in length across algorithms.
 }
 
 More generally, it can calibrate for any discrete classifier. In that case, the input must be one of these two types:
@@ -125,7 +126,7 @@ The threshold used to screen VA causes when \code{donotcalib_type="learn"}.
 
 Default: 0.1.}
 
-\item{path_correction}{Logical. Setting \code{TRUE} shrinks misclassification matrix towards the identity matrix to improve stability in VA-Calibration.
+\item{path_correction}{Logical. Setting \code{TRUE} stabilizes VA-Calibration in a data-driven way by shrinking the misclassification matrix toward the identity matrix (no calibration). Starting from nearly full shrinkage (0.99), the shrinkage is reduced in steps of 0.01 and stops before the calibrated CSMFs would no longer be valid proportions. The shrinkage applied is returned as \code{lambda_calibpath}.
 
 Default is \code{TRUE}.}
 
@@ -137,7 +138,7 @@ Default is \code{TRUE}.}
 
 Only used when \code{path_correction=FALSE}. \code{pshrink_strength} is set to 0 when \code{path_correction=TRUE}.
 
-Defaults to 4 when \code{path_correction=FALSE}.}
+Defaults to 4 when \code{path_correction=FALSE}. This option is not recommended unless there is scientific knowledge to guide the choice of strength.}
 
 \item{nMCMC}{Positive integer. Total number of posterior samples to perform inference on.
 
@@ -161,27 +162,27 @@ Influences the behavior of the No-U-Turn Sampler (NUTS) in Stan.
 
 Default 0.9.}
 
-\item{refresh_stan}{Positive integer. Print every \code{refresh_stan}\% progress.
+\item{refresh_stan}{Numeric in \code{(0,1]}. Stan sampling progress is printed every \code{refresh_stan} fraction of the iterations when \code{verbose = TRUE}.
 
-Default 20.}
+Default 0.25 (every 25 percent).}
 
-\item{seed}{Numeric. \code{seed} parameter in rstan. Default 1.}
+\item{seed}{Numeric. Random seed for Stan sampling and for the random draws used in path correction, so that repeated calls with the same inputs give identical results. The random-number state of the R session is restored on exit. Default 1.}
 
 \item{verbose}{Logical. Whether to report progress (\code{TRUE}) or not (\code{FALSE}).
 
 Default \code{TRUE}.}
 
-\item{saveoutput}{Logical. Save output (\code{TRUE}) or not (\code{FALSE}).
+\item{saveoutput}{Logical. Also save the output as an \code{.rds} file (\code{TRUE}) or not (\code{FALSE}). The output is returned in either case.
 
-Default \code{TRUE}.}
+Default \code{FALSE}.}
 
 \item{output_filename}{Character. Output name to save as.
 
-Default \code{vacalibration_out}.}
+Default \code{"vacalibration_out.rds"}.}
 
 \item{output_dir}{Output directory or file path to save at.
 
-Default \code{getwd()}, the working directory.}
+Default \code{tempdir()}, the R session's temporary directory.}
 }
 \value{
 A list with components:
@@ -199,7 +200,7 @@ A list with components:
 \item \code{donotcalib_study} — This indicates causes that are not calibrated for each algorithm, as specified in the input \code{donotcalib}. It is a logical matrix arranged as algorithm \out{×} VA causes (or estimated labels).
 \item \code{donotcalib_tomodel} — This indicates causes that are not calibrated in each calibration. This is a modified \code{donotcalib_study} if \code{donotcalib_type} is provided and \code{ensemble=TRUE}. It is a logical matrix arranged as algorithm \out{×} VA causes (or estimated labels).
 \item \code{calibrated} — \code{TRUE} or \code{FALSE} indicating whether Stan sampling was performed for calibration.
-\item \code{lambda_calibpath} — When \code{path_correction=TRUE}, this indicates the degree of shrinkage of CSMF for each algorithm towards uncalibrated estimates. This is a vector of numerics in \code{[0,1]} showing degrees of shrinkage for each algorithm.
+\item \code{lambda_calibpath} — When \code{path_correction=TRUE}, the degree of shrinkage of the misclassification matrix toward the identity matrix for each algorithm, between 0 (no shrinkage) and 1 (full shrinkage; no calibration).
 \item \code{K} — Number of algorithms.
 \item \code{nCause} — Number of causes.
 \item \code{causes} — Name of causes.
@@ -210,7 +211,7 @@ A list with components:
 This is the main function in the package. It calibrates population-level cause-specific mortality fractions (CSMFs) that are derived using computer-coded verbal autopsy (CCVA) algorithms. For VA-Calibration, the function utilizes the inventory of misclassification matrix estimates \link{CCVA_missmat}.
 The outputs from \href{https://CRAN.R-project.org/package=EAVA}{EAVA} and \href{https://CRAN.R-project.org/package=openVA}{openVA} for InSilicoVA and InterVA can be input directly (see below). This seamlessly supports VA-Calibration for \href{https://www.jogh.org/documents/issue201601/jogh-06-010601.pdf}{EAVA}, \href{https://www.tandfonline.com/doi/abs/10.1080/01621459.2016.1152191}{InSilicoVA}, and InterVA (\doi{10.3402/gha.v5i0.19281}).
 For other CCVA algorithms, the input expects either an individual by cause matrix, or cause-specific death count vector (see below).
-When broad-cause-specific death counts are input and they do not match the broad causes in the stored misclassification estimates, then either \code{studycause_map} or the misclassification matrices (fixed or as row-specific Dirichlet priors) need to be provided.
+When death counts are by causes other than the broad causes in the stored misclassification estimates (for example, the fine causes output by a CCVA algorithm, or study-specific causes), then either \code{studycause_map} or the misclassification matrices (fixed or as row-specific Dirichlet priors) need to be provided.
 More generally, this allows us to calibrate population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
 }
 \examples{

@@ -7,7 +7,14 @@
 cause_map(df, age_group)
 }
 \arguments{
-\item{df}{Outputs from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA}
+\item{df}{Individual-level causes of death in one of these forms:
+\enumerate{
+\item a data frame with columns \code{ID} and \code{cause} (or \code{cause1}), such as the output of \code{codEAVA()} in \code{EAVA}, or of \code{getTopCOD()} in \code{openVA} for InSilicoVA and InterVA;
+\item a fitted InSilicoVA or InterVA object from \code{codeVA()} in \code{openVA}, or the individual cause probabilities from \code{getIndivProb()};
+\item a character vector (or factor) with one cause of death per individual, for example \code{c("Birth asphyxia", "Neonatal sepsis", "Prematurity")}.
+}
+
+Cause labels are matched case-insensitively. Individuals with a missing cause (\code{NA} or \code{""}) or a cause of \code{"Unspecified"} or \code{"Undetermined"} are dropped, with a message giving how many. Cause labels that cannot be mapped to a broad cause give an error listing them.}
 
 \item{age_group}{Character. Indicates age group.
 

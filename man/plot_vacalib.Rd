@@ -11,7 +11,7 @@ plot_vacalib(vacalib_fit, toplot = "both")
 
 \item{toplot}{Character. What to plot.
 
-When \code{toplot="missmat"} and \code{missmat_type="fixed"}, it plots the fixed misclassification matrix used in calibration. When \code{missmat_type} equals \code{"fixed"} or \code{"samples"}, it plots the average misclassification matrix.
+When \code{toplot="missmat"} and \code{missmat_type="fixed"}, it plots the fixed misclassification matrix used in calibration. When \code{missmat_type} equals \code{"prior"} or \code{"samples"}, it plots the average misclassification matrix.
 
 When \code{toplot="csmf"}, it compares uncalibrated and calibrated estimates of cause-specific mortality fractions (CSMFs).
 

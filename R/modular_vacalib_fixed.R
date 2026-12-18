@@ -41,7 +41,8 @@ modular_vacalib_fixed <- function(va_unlabeled,
                             seed, verbose, input_vacalib){
 
   rstan::rstan_options(auto_write = TRUE)
-  options(mc.cores = nCore)
+  old_options = options(mc.cores = nCore)
+  on.exit(options(old_options), add = TRUE)
 
 
   # va_data preparation for STAN implementation ----

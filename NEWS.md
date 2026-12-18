@@ -1,5 +1,27 @@
 # vacalibration 2.3.1
 
+* `va_data` in `vacalibration()` now also accepts, for each algorithm, a
+  character vector (or factor) of individual-level causes, one per death.
+  Causes recognized by `cause_map()` are mapped to broad causes; otherwise,
+  with `studycause_map`, they are tabulated into death counts and mapped
+  through it. Vectors may differ in length across algorithms.
+* `cause_map()` accepts a character vector (or factor) of causes, matches
+  cause labels case-insensitively, drops missing (`NA`, `""`),
+  `"Unspecified"` and `"Undetermined"` causes with a message, and stops
+  with an informative error naming any cause it cannot map (previously
+  "non-conformable arguments").
+* `seed` now also controls the random draws used in path correction, so
+  repeated calls with the same inputs give identical results. The R
+  session's random-number state is restored on exit.
+* With `saveoutput = TRUE`, the output is saved as an `.rds` file (default
+  `tempdir()/vacalibration_out.rds`) and is also returned.
+* Summary tables printed when `verbose = TRUE` no longer require `knitr`.
+* The package no longer sets `options(mc.cores)` when loaded; the number of
+  cores is set only through `nCore` and the previous option is restored on exit.
+* Documentation: input formats, `path_correction`, `pshrink_strength`,
+  `refresh_stan`, `seed`, `saveoutput` and `lambda_calibpath` described
+  correctly; added `inst/CITATION`; README section on input data.
+
 * `cause_map()` now tests input class with `any(class(df) %in% ...)` and does
   so before inspecting the number of columns. The previous check could raise
   "the condition has length > 1" for inputs carrying more than one class,

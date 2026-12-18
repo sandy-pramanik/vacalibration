@@ -3,7 +3,7 @@
 #' This is the main function in the package. It calibrates population-level cause-specific mortality fractions (CSMFs) that are derived using computer-coded verbal autopsy (CCVA) algorithms. For VA-Calibration, the function utilizes the inventory of misclassification matrix estimates \link{CCVA_missmat}.
 #' The outputs from \href{https://CRAN.R-project.org/package=EAVA}{EAVA} and \href{https://CRAN.R-project.org/package=openVA}{openVA} for InSilicoVA and InterVA can be input directly (see below). This seamlessly supports VA-Calibration for \href{https://www.jogh.org/documents/issue201601/jogh-06-010601.pdf}{EAVA}, \href{https://www.tandfonline.com/doi/abs/10.1080/01621459.2016.1152191}{InSilicoVA}, and InterVA (\doi{10.3402/gha.v5i0.19281}).
 #' For other CCVA algorithms, the input expects either an individual by cause matrix, or cause-specific death count vector (see below).
-#' When broad-cause-specific death counts are input and they do not match the broad causes in the stored misclassification estimates, then either \code{studycause_map} or the misclassification matrices (fixed or as row-specific Dirichlet priors) need to be provided.
+#' When death counts are by causes other than the broad causes in the stored misclassification estimates (for example, the fine causes output by a CCVA algorithm, or study-specific causes), then either \code{studycause_map} or the misclassification matrices (fixed or as row-specific Dirichlet priors) need to be provided.
 #' More generally, this allows us to calibrate population-level prevalence derived from single-class predictions of discrete classifiers. For this, users need to provide fixed or uncertainty-quantified misclassification matrices.
 #'
 #' @param va_data Named list. Algorithm-specific unlabeled VA data.
@@ -13,9 +13,10 @@
 #' Misclassification matrix estimates in \code{CCVA_missmat} are only available for CCVA algorithms \href{https://www.jogh.org/documents/issue201601/jogh-06-010601.pdf}{EAVA}, \href{https://www.tandfonline.com/doi/abs/10.1080/01621459.2016.1152191}{InSilicoVA}, and InterVA (\doi{10.3402/gha.v5i0.19281}). For them the algorithm names in input data must be \code{"eava"}, \code{"insilicova"}, and \code{"interva"}. Otherwise, users must input misclassification matrices in \code{missmat} (see more details in \code{missmat}).
 #'
 #' VA data provided for each algorithm (\code{algo1_output}, \code{algo2_output}, ...) can be either
-#'    1. outputs of CCVA algorithms (output from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA), or
-#'    2. individual broad cause of deaths (output from \code{cause_map}), or
-#'    3. a vector of cause-specific death counts.
+#'    1. individual-level outputs of CCVA algorithms: a data frame with columns \code{ID} and \code{cause} (or \code{cause1}), as returned by \code{codEAVA()} in \code{EAVA} for EAVA, and by \code{getTopCOD()} in \code{openVA} for InSilicoVA and InterVA, or
+#'    2. individual broad causes of death (the matrix returned by \code{cause_map()}), or
+#'    3. a named vector of death counts by cause. The causes can be the broad causes in \code{CCVA_missmat}, or the fine causes output by a CCVA algorithm or study-specific causes, which are then mapped through \code{studycause_map}, or
+#'    4. a character vector (or factor) of individual-level causes, one per death, such as \code{c("Birth asphyxia", "Neonatal sepsis", "Prematurity")}. If \code{studycause_map} is provided and covers every cause, the causes are tabulated into death counts and mapped through \code{studycause_map}. Otherwise, they are mapped to broad causes with \code{cause_map()}, which requires \code{age_group} and causes it recognizes (for example, the cause labels returned by EAVA, InSilicoVA and InterVA). Missing causes (\code{NA} or \code{""}) are dropped. The vectors can differ in length across algorithms.
 #'
 #' More generally, it can calibrate for any discrete classifier. In that case, the input must be one of these two types:
 #'    1. A binary matrix arranged as individuals along rows and class labels as columns. For each individual (row), 1 occurs exactly once and it indicates the estimated class label. Other elements in the row are 0.
@@ -96,7 +97,7 @@
 #'
 #' Default: 0.1.
 #'
-#' @param path_correction Logical. Setting \code{TRUE} shrinks misclassification matrix towards the identity matrix to improve stability in VA-Calibration.
+#' @param path_correction Logical. Setting \code{TRUE} stabilizes VA-Calibration in a data-driven way by shrinking the misclassification matrix toward the identity matrix (no calibration). Starting from nearly full shrinkage (0.99), the shrinkage is reduced in steps of 0.01 and stops before the calibrated CSMFs would no longer be valid proportions. The shrinkage applied is returned as \code{lambda_calibpath}.
 #'
 #' Default is \code{TRUE}.
 #'
@@ -108,7 +109,7 @@
 #'
 #' Only used when \code{path_correction=FALSE}. \code{pshrink_strength} is set to 0 when \code{path_correction=TRUE}.
 #'
-#' Defaults to 4 when \code{path_correction=FALSE}.
+#' Defaults to 4 when \code{path_correction=FALSE}. This option is not recommended unless there is scientific knowledge to guide the choice of strength.
 #'
 #'
 #' @param nMCMC Positive integer. Total number of posterior samples to perform inference on.
@@ -139,12 +140,12 @@
 #' Default 0.9.
 #'
 #'
-#' @param refresh_stan Positive integer. Print every \code{refresh_stan}% progress.
+#' @param refresh_stan Numeric in \code{(0,1]}. Stan sampling progress is printed every \code{refresh_stan} fraction of the iterations when \code{verbose = TRUE}.
 #'
-#' Default 20.
+#' Default 0.25 (every 25 percent).
 #'
 #'
-#' @param seed Numeric. \code{seed} parameter in rstan. Default 1.
+#' @param seed Numeric. Random seed for Stan sampling and for the random draws used in path correction, so that repeated calls with the same inputs give identical results. The random-number state of the R session is restored on exit. Default 1.
 #'
 #'
 #' @param verbose Logical. Whether to report progress (\code{TRUE}) or not (\code{FALSE}).
@@ -152,19 +153,19 @@
 #' Default \code{TRUE}.
 #'
 #'
-#' @param saveoutput Logical. Save output (\code{TRUE}) or not (\code{FALSE}).
+#' @param saveoutput Logical. Also save the output as an \code{.rds} file (\code{TRUE}) or not (\code{FALSE}). The output is returned in either case.
 #'
-#' Default \code{TRUE}.
+#' Default \code{FALSE}.
 #'
 #'
 #' @param output_filename Character. Output name to save as.
 #'
-#' Default \code{vacalibration_out}.
+#' Default \code{"vacalibration_out.rds"}.
 #'
 #'
 #' @param output_dir Output directory or file path to save at.
 #'
-#' Default \code{getwd()}, the working directory.
+#' Default \code{tempdir()}, the R session's temporary directory.
 #'
 #'
 #' @return A list with components:
@@ -182,7 +183,7 @@
 #'   \item \code{donotcalib_study} — This indicates causes that are not calibrated for each algorithm, as specified in the input \code{donotcalib}. It is a logical matrix arranged as algorithm \out{×} VA causes (or estimated labels).
 #'   \item \code{donotcalib_tomodel} — This indicates causes that are not calibrated in each calibration. This is a modified \code{donotcalib_study} if \code{donotcalib_type} is provided and \code{ensemble=TRUE}. It is a logical matrix arranged as algorithm \out{×} VA causes (or estimated labels).
 #'   \item \code{calibrated} — \code{TRUE} or \code{FALSE} indicating whether Stan sampling was performed for calibration.
-#'   \item \code{lambda_calibpath} — When \code{path_correction=TRUE}, this indicates the degree of shrinkage of CSMF for each algorithm towards uncalibrated estimates. This is a vector of numerics in \code{[0,1]} showing degrees of shrinkage for each algorithm.
+#'   \item \code{lambda_calibpath} — When \code{path_correction=TRUE}, the degree of shrinkage of the misclassification matrix toward the identity matrix for each algorithm, between 0 (no shrinkage) and 1 (full shrinkage; no calibration).
 #'   \item \code{K} — Number of algorithms.
 #'   \item \code{nCause} — Number of causes.
 #'   \item \code{causes} — Name of causes.
@@ -308,6 +309,18 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
   input_vacalib = as.list(environment())
 
+  # make results reproducible given 'seed' (path correction uses R's random numbers);
+  # restore the user's random-number state on exit.
+  # Load the Stan model first: compiling or loading it can consume random numbers.
+  if(identical(missmat_type, "fixed")) invisible(get_stan_seqcalib_mmat()) else invisible(get_stan_seqcalib())
+  if(exists(".Random.seed", envir = globalenv(), inherits = FALSE)){
+    old_seed = get(".Random.seed", envir = globalenv(), inherits = FALSE)
+    on.exit(assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+  }else{
+    on.exit(if(exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv()), add = TRUE)
+  }
+  set.seed(seed)
+
   # default
   # how frequently print stan sampling status
   if(is.null(refresh_stan)){refresh_stan = .25}
@@ -345,7 +358,8 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
     message("")
     message("For each algorithm,")
     message("     1. either provide outputs of CCVA algorithms (that is, output from codEAVA() function in EAVA package, or codVA() function in openVA package), or")
-    message("     2. provide a named vector of death counts with causes as names.")
+    message("     2. provide a named vector of death counts with causes as names, or")
+    message("     3. provide a character vector of individual-level causes, one per death.")
     message("")
     message("See the documentation for more details.")
     stop("")
@@ -359,7 +373,8 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
     message("")
     message("For each algorithm,")
     message("     1. either provide outputs of CCVA algorithms (that is, output from codEAVA() function in EAVA package, or codVA() function in openVA package), or")
-    message("     2. provide a named vector of death counts with causes as names.")
+    message("     2. provide a named vector of death counts with causes as names, or")
+    message("     3. provide a character vector of individual-level causes, one per death.")
     message("")
     message("See the documentation for more details.")
     stop("")
@@ -386,7 +401,34 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
     # pb = txtProgressBar(min = 1, max = length(va_data), style = 3)
     for(k in 1:length(va_data)){
 
-      if(length(dim(va_data[[k]]))==2){
+      if((is.character(va_data[[k]]) || is.factor(va_data[[k]])) && is.null(dim(va_data[[k]]))){
+
+        # character vector (or factor) of individual-level causes, one per death
+        causes_k = trimws(as.character(va_data[[k]]))
+        missing_k = is.na(causes_k) | (causes_k == "")
+
+        if(!is.null(studycause_map) && all(causes_k[!missing_k] %in% names(studycause_map))){
+
+          # study-specific causes: tabulate into death counts, mapped later through 'studycause_map'
+          if(sum(missing_k) > 0 && verbose){
+            message(sum(missing_k), " death(s) with a missing cause were dropped for ", names(va_data)[k], ".")
+          }
+          counts_k = table(factor(causes_k[!missing_k], levels = unique(causes_k[!missing_k])))
+          va_data_tomodel[[k]] = stats::setNames(as.numeric(counts_k), names(counts_k))
+
+        }else{
+
+          # causes recognized by cause_map(): map to broad causes, then count
+          if(is.null(age_group)){
+            message(paste0("'va_data' for ", names(va_data)[k], " is a vector of individual-level causes. Provide 'age_group' ('neonate' or 'child') to map them to broad causes with cause_map(), or provide 'studycause_map'."))
+            stop("")
+          }
+          broad_k = if(verbose) cause_map(df = va_data[[k]], age_group = age_group) else suppressMessages(cause_map(df = va_data[[k]], age_group = age_group))
+          va_data_tomodel[[k]] = colSums(broad_k)
+
+        }
+
+      }else if(length(dim(va_data[[k]]))==2){
 
         if(ncol(va_data[[k]])==2){
 
@@ -396,7 +438,7 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
           if((!is.null(colnames(va_data[[k]])))&&(isTRUE(all.equal(sum(!(colnames(va_data[[k]]) %in% c("ID", "cause", "cause1"))), 0)))){
 
             # broad-cause specific death count vector
-            va_data_tomodel[[k]] = colSums(cause_map(df = va_data[[k]], age_group = age_group))
+            va_data_tomodel[[k]] = colSums(if(verbose) cause_map(df = va_data[[k]], age_group = age_group) else suppressMessages(cause_map(df = va_data[[k]], age_group = age_group)))
 
           }else{
 
@@ -479,7 +521,9 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
         message("        They are broad cause mapping of outputs from codEAVA(), or crossVA().")
         message("        Matrix structured as individual X broad causes")
         message("")
-        message("     3. Vector of broad-cause-specific death counts (column sums of output from cause_map()).")
+        message("     3. Named vector of death counts by cause (column sums of output from cause_map(), or counts by fine or study-specific causes with 'studycause_map').")
+        message("")
+        message("     4. Character vector of individual-level causes, one per death (mapped with cause_map(), or tabulated and mapped with 'studycause_map').")
         stop("")
 
       }
@@ -1193,13 +1237,13 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
     cat("\n")
     message("* Cause-specific mortality fractions (in %):")
-    print(knitr::kable(modular_vacalib_output$puncalib_percentage,
+    print(print_table(modular_vacalib_output$puncalib_percentage,
                        # format = "markdown",
                        caption = "Uncalibrated estimate"))
-    print(knitr::kable(modular_vacalib_output$pcalib_postmean_percentage,
+    print(print_table(modular_vacalib_output$pcalib_postmean_percentage,
                        # format = "markdown",
                        caption = "Calibrated point estimate"))
-    # message(print(knitr::kable(round(100*pcalib_postmean), format = "markdown",
+    # message(print(print_table(round(100*pcalib_postmean), format = "markdown",
     #                            caption = "Calibrated point estimate of cause-specific mortality fractions (in %)")))
     # message("")
 
@@ -1207,15 +1251,15 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
       cat("\n")
       message("* Number of deaths:")
-      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_uncalib,
+      print(print_table(data.frame(modular_vacalib_output$va_deaths_uncalib,
                                     "Total" = rowSums(modular_vacalib_output$va_deaths_uncalib)),
                          # format = "markdown",
                          caption = "Observed"))
-      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_algo,
+      print(print_table(data.frame(modular_vacalib_output$va_deaths_calib_algo,
                                     "Total" = rowSums(modular_vacalib_output$va_deaths_calib_algo)),
                          # format = "markdown",
                          caption = "Calibrated point estimate"))
-      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
+      # message(print(print_table(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
       #                            caption = "Calibrated point estimate of death counts")))
       message("")
 
@@ -1223,22 +1267,22 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
       cat("\n")
       message("* Number of deaths:")
-      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_uncalib,
+      print(print_table(data.frame(modular_vacalib_output$va_deaths_uncalib,
                                     "Total" = rowSums(modular_vacalib_output$va_deaths_uncalib)),
                          # format = "markdown",
                          caption = "Observed"))
-      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_algo,
+      print(print_table(data.frame(modular_vacalib_output$va_deaths_calib_algo,
                                     "Total" = rowSums(modular_vacalib_output$va_deaths_calib_algo)),
                          # format = "markdown",
                          caption = "Point estimate from algorithm-specific calibration"))
-      print(knitr::kable(data.frame(modular_vacalib_output$va_deaths_calib_ensemble,
+      print(print_table(data.frame(modular_vacalib_output$va_deaths_calib_ensemble,
                                     "Total" = rowSums(modular_vacalib_output$va_deaths_calib_ensemble)),
                          # format = "markdown",
                          caption = "Point estimate from ensemble calibration"))
 
-      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
+      # message(print(print_table(modular_vacalib_output$va_deaths_calib_algo, format = "markdown",
       #                            caption = "Point estimate of death counts (Algorithm-specific calibration)")))
-      # message(print(knitr::kable(modular_vacalib_output$va_deaths_calib_ensemble, format = "markdown",
+      # message(print(print_table(modular_vacalib_output$va_deaths_calib_ensemble, format = "markdown",
       #                            caption = "Point estimate of death counts (Ensemble calibration)")))
       message("")
 
@@ -1252,20 +1296,33 @@ vacalibration <- function(va_data = NULL, age_group = NULL, country = NULL,
 
   if(saveoutput){
 
-    if(is.null(output_filename)){output_filename = "vacalibration_out"}
-
-    if(is.null(output_dir)){
-
-      saveRDS(modular_vacalib_output, file.path(tempdir(), output_filename))
-
-    }else{saveRDS(modular_vacalib_output, file.path(output_dir, output_filename))}
-
-  }else{
-
-    return(modular_vacalib_output)
+    if(is.null(output_filename)){output_filename = "vacalibration_out.rds"}
+    if(is.null(output_dir)){output_dir = tempdir()}
+    output_path = file.path(output_dir, output_filename)
+    saveRDS(modular_vacalib_output, output_path)
+    if(verbose){message("* Output saved to ", output_path)}
 
   }
+
+  return(modular_vacalib_output)
 
 }
 
 
+
+
+# print a table with knitr::kable() when knitr is installed, otherwise with print()
+print_table = function(x, caption = NULL, ...){
+
+  if(requireNamespace("knitr", quietly = TRUE)){
+
+    knitr::kable(x, caption = caption, ...)
+
+  }else{
+
+    if(!is.null(caption)) message(caption)
+    x
+
+  }
+
+}

@@ -1,0 +1,55 @@
+citHeader("To cite vacalibration in publications, please cite the package and the workflow paper. The statistical methods are described in the other two references.")
+
+bibentry(
+  bibtype  = "Manual",
+  title    = "vacalibration: Calibration of Computer-Coded Verbal Autopsy Algorithm",
+  author   = c(person("Sandipan", "Pramanik"), person("Emily", "Wilson"),
+               person("Jacob", "Fiksel"), person("Brian", "Gilbert"),
+               person("Abhirup", "Datta")),
+  year     = "2026",
+  note     = "R package version 2.3.1",
+  url      = "https://github.com/sandy-pramanik/vacalibration"
+)
+
+bibentry(
+  bibtype  = "Misc",
+  title    = "VA-Calibration: Correcting for Algorithmic Misclassification in Estimating Cause Distributions",
+  author   = c(person("Sandipan", "Pramanik"), person(c("Emily", "B."), "Wilson"),
+               person(c("Henry", "D."), "Kalter"), person("Agbessi", "Amouzou"),
+               person(c("Robert", "E."), "Black"), person("Li", "Liu"),
+               person("Jamie", "Perin"), person("Abhirup", "Datta")),
+  year     = "2026",
+  note     = "arXiv preprint arXiv:2603.21216",
+  url      = "https://arxiv.org/abs/2603.21216"
+)
+
+bibentry(
+  bibtype  = "Article",
+  title    = "Modeling structure and country-specific heterogeneity in misclassification matrices of verbal autopsy-based cause of death classifiers",
+  author   = c(person("Sandipan", "Pramanik"), person("Scott", "Zeger"),
+               person("Dianna", "Blau"), person("Abhirup", "Datta")),
+  journal  = "Annals of Applied Statistics",
+  year     = "2025",
+  volume   = "19",
+  number   = "2",
+  pages    = "1214--1239",
+  doi      = "10.1214/24-AOAS2006"
+)
+
+bibentry(
+  bibtype  = "Article",
+  title    = "Country-Specific Estimates of Misclassification Rates of Computer-Coded Verbal Autopsy Algorithms",
+  author   = c(person("Sandipan", "Pramanik"), person("Emily", "Wilson"),
+               person(c("Henry", "D."), "Kalter"), person("Victor", "Akelo"),
+               person("Agbessi", "Amouzou"), person("Robert", "Black"),
+               person("Dianna", "Blau"), person("Ivalda", "Macicame"),
+               person(c("Jonathan", "A."), "Muir"), person(c("Kyu", "Han"), "Lee"),
+               person("Li", "Liu"), person(c("Cynthia", "G."), "Whitney"),
+               person("Scott", "Zeger"), person("Abhirup", "Datta")),
+  journal  = "BMJ Global Health",
+  year     = "2026",
+  volume   = "11",
+  number   = "3",
+  pages    = "e021747",
+  doi      = "10.1136/bmjgh-2025-021747"
+)

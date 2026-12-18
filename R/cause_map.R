@@ -3,7 +3,15 @@
 #' Takes individual-level cause of deaths (output from CCVA algorithms) as input, and maps them to pre-defined broad causes.
 #'
 #'
-#' @param df Outputs from \code{codEAVA()} in \code{EAVA} for EAVA, and \code{codeVA()} and \code{prepCalibration()} in \code{openVA} for InSilicoVA and InterVA
+#' @param df Individual-level causes of death in one of these forms:
+#'
+#'    1. a data frame with columns \code{ID} and \code{cause} (or \code{cause1}), such as the output of \code{codEAVA()} in \code{EAVA}, or of \code{getTopCOD()} in \code{openVA} for InSilicoVA and InterVA;
+#'
+#'    2. a fitted InSilicoVA or InterVA object from \code{codeVA()} in \code{openVA}, or the individual cause probabilities from \code{getIndivProb()};
+#'
+#'    3. a character vector (or factor) with one cause of death per individual, for example \code{c("Birth asphyxia", "Neonatal sepsis", "Prematurity")}.
+#'
+#' Cause labels are matched case-insensitively. Individuals with a missing cause (\code{NA} or \code{""}) or a cause of \code{"Unspecified"} or \code{"Undetermined"} are dropped, with a message giving how many. Cause labels that cannot be mapped to a broad cause give an error listing them.
 #'
 #'
 #' @param age_group Character. Indicates age group.
@@ -33,7 +41,17 @@
 #' @export
 cause_map <- function(df, age_group){
 
+  if(is.null(age_group) || !(tolower(age_group) %in% c("neonate", "child"))){
+    stop("'age_group' must be 'neonate' (0-27 days) or 'child' (1-59 months).")
+  }
   age_group <- tolower(age_group)
+
+  # A character vector (or factor) of individual-level causes:
+  # restructure into the two-column (ID, cause) format
+  if(is.factor(df)) df <- as.character(df)
+  if(is.character(df) && is.null(dim(df))){
+    df <- data.frame(ID = seq_along(df), cause = df, stringsAsFactors = FALSE)
+  }
 
   # Check object class BEFORE checking number of columns
   is_model <- any(class(df) %in% c("interVA5", "insilico"))
@@ -48,9 +66,19 @@ cause_map <- function(df, age_group){
   # Standardize the second column to "cause"
   # regardless of whether it was originally called cause or cause1
   if(two_col){
-    df <- subset(df, df[,2] != "Unspecified")
+    df <- as.data.frame(df, stringsAsFactors = FALSE)
+    names(df)[1] <- "ID"
     names(df)[2] <- "cause"
-    df$cause <- tolower(df$cause)
+    df$cause <- trimws(tolower(as.character(df$cause)))
+    drop_labels <- c("", "unspecified", "undetermined")
+    n_missing <- sum(is.na(df$cause) | df$cause %in% drop_labels)
+    df <- df[!(is.na(df$cause) | df$cause %in% drop_labels), , drop = FALSE]
+    if(n_missing > 0){
+      message(n_missing, " death(s) with a missing, unspecified or undetermined cause were dropped.")
+    }
+    if(nrow(df) == 0){
+      stop("No deaths with a specified cause remain.")
+    }
   }
 
   # Convert interVA5 / insilico objects using getIndivProb()
@@ -298,6 +326,16 @@ cause_map <- function(df, age_group){
   }
 
 
+  # Stop with an informative message if any cause label cannot be mapped
+  if(two_col){
+    unknown <- setdiff(unique(df$cause), c(cause_map$causes, causes))
+    if(length(unknown) > 0){
+      stop("These causes cannot be mapped to broad causes for age group '", age_group, "': ",
+           paste0("'", unknown, "'", collapse = ", "),
+           ". Recode them to recognized causes, or tabulate them as death counts and use 'studycause_map' in vacalibration().")
+    }
+  }
+
   # If the input is already broadly categorized,
   # make the 0/1 broad-cause matrix directly
 
@@ -306,6 +344,7 @@ cause_map <- function(df, age_group){
     df <- reshape2::dcast(
       df,
       ID ~ cause,
+      value.var = "cause",
       fun.aggregate = function(x){as.integer(length(x) > 0)}
     )
 
@@ -333,6 +372,7 @@ cause_map <- function(df, age_group){
     df <- reshape2::dcast(
       df,
       ID ~ cause,
+      value.var = "cause",
       fun.aggregate = function(x){as.integer(length(x) > 0)}
     )
 
@@ -344,7 +384,13 @@ cause_map <- function(df, age_group){
   # Map individual causes into broad groups
 
   df <- as.matrix(df)
-  colnames(df) <- tolower(colnames(df))
+  colnames(df) <- trimws(tolower(colnames(df)))
+
+  unknown <- setdiff(colnames(df), cause_map$causes)
+  if(length(unknown) > 0){
+    stop("These causes cannot be mapped to broad causes for age group '", age_group, "': ",
+         paste0("'", unknown, "'", collapse = ", "), ".")
+  }
 
   model_broad_probs <- df
 

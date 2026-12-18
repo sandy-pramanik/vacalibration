@@ -39,7 +39,7 @@ Gilbert](https://scholar.google.com/citations?user=qu4Q1IEAAAAJ&hl=en),
 ## Funding Acknowledgement
 
 This work is supported by the Eunice Kennedy Shriver National Institute
-of Child Health K99 NIH Pathway to Independence Award
+of Child Health and Human Development K99 NIH Pathway to Independence Award
 (1K99HD114884-01A1), the Bill and Melinda Gates Foundation (INV-034842),
 and the Johns Hopkins Data Science and AI Institute.
 
@@ -58,6 +58,25 @@ Install from GitHub:
 pak::pak("sandy-pramanik/vacalibration")  # make sure "pak" is installed
 library(vacalibration) # load
 ```
+
+## Input Data
+
+`vacalibration()` takes VA-only data through `va_data`, a named list with one component per algorithm (`"eava"`, `"insilicova"`, `"interva"`). Each component can be
+
+* **cause-level data**: the cause assigned to each death, as a data frame with columns `ID` and `cause` (or `cause1`) from `codEAVA()` in EAVA or `getTopCOD()` in openVA, as the matrix returned by `cause_map()`, or as a character vector with one cause per death; or
+* **summary-level data**: a named vector of death counts by cause. Counts by causes other than the CHAMPS broad causes (for example, the fine causes output by a CCVA algorithm, or study-specific causes) are mapped with `studycause_map` (see below).
+
+For example, a character vector of causes can be calibrated directly:
+
+```r
+eava_causes = comsamoz_CCVAoutput$neonate$eava$cause  # one cause per death
+vacalib_chr = vacalibration(va_data = list("eava" = eava_causes),
+                            age_group = "neonate", country = "Mozambique")
+```
+
+Deaths with a missing, `"Unspecified"` or `"Undetermined"` cause are dropped.
+
+[Back to top](#top)
 
 ## Example
 

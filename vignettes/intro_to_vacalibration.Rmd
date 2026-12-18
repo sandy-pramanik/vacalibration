@@ -95,8 +95,8 @@ library(vacalibration) # load
 
 Install from GitHub:
 ```{r, eval=F}
-# install "devtools" R package
-devtools::install_github("sandy-pramanik/vacalibration")
+# install "pak" R package
+pak::pak("sandy-pramanik/vacalibration")
 library(vacalibration) # load
 ```
 
