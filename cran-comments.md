@@ -18,14 +18,20 @@ See NEWS.md for details.
 
 ## Test environments
 
-* macOS (local), R [version]
-* win-builder (devel and release)
-* mac-builder (release)
+* macOS Sonoma 14.1 (local), R 4.6.0: R CMD check --as-cran --run-donttest, 0 errors, 0 warnings, 0 notes
+* win-builder (R-devel and R-release): uploaded on 2026-12-18; results had not
+  been returned when this update was submitted.
 * Ubuntu 24.04, R 4.3.3: R CMD check --as-cran --run-donttest, 0 errors, 0 warnings
 
 ## R CMD check results
 
-0 errors | 0 warnings | [n] notes
+0 errors | 0 warnings | 0 notes (local macOS check above)
+
+A NOTE on possibly misspelled words in DESCRIPTION may appear. These words are
+correct: CCVA (computer-coded verbal autopsy), CSMFs (cause-specific mortality
+fractions), EAVA, InSilicoVA and InterVA (names of CCVA algorithms),
+misclassification, Pramanik et al. (author name), Sierra Leone, Shriver and
+BMGF (funder names), and HD and INV (parts of grant numbers).
 
 ## Reverse dependencies
 
